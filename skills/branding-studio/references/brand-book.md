@@ -17,9 +17,9 @@ Do not start the book until all of these exist:
 
 Default readers for a small business: the owner; whoever makes pieces (a designer or a freelancer); whoever produces them (a printer, a developer); whoever writes messages; and an AI assistant asked to make a piece. The assistant's tasks are generation tasks that between them cover a piece carrying the logo, a piece of text only and, when the brand lives on screens, a piece in code ("generate the event invitation", "write the late-invoice notice", "build the sign-in screen"), and what it reads is the assistant instructions, not the book (`agent-handoff.md`).
 
-## 2. Fixed structure
+## 2. Structure
 
-The order is fixed. A section exists only when a reader task needs it; no section exists to complete the list.
+This order is the default; a book departs from it only where its readers' tasks read better in another order. A section exists only when a reader task needs it; no section exists to complete the list.
 
 | # | Section | Content | Mode |
 |---|---|---|---|
@@ -29,7 +29,7 @@ The order is fixed. A section exists only when a reader task needs it; no sectio
 | 3 | The brand on one page | At most 150 words: what the company does, for whom, what the brand must make people perceive (the direction criteria in plain words), the trait that makes it recognizable. | explain |
 | 4 | Elements | One section per element the tasks need, in this order: the name and how to write it; the logo; colors; typography; images and illustration; composition; motion. Each in the unit of §3. | do, lookup |
 | 5 | Voice and messages | Only when verbal identity is in scope: principles written as writing decisions, tone by moment, examples per verbal touchpoint, right and wrong with real copy. | do, lookup |
-| 6 | Applications | One page per declared touchpoint: the admitted render, dimensions, files, production notes, and the mark "Rule" or "Room". | do, lookup |
+| 6 | Applications | One page per declared touchpoint: the admitted render, dimensions, files, production notes, and the mark "Rule" or "Room" when the book uses marks. | do, lookup |
 | 7 | Files | A table: file, what it is for, format, where it goes. Every file downloadable from the folder. | lookup |
 | 8 | When the rule does not cover it | Whom to ask, how to propose a change, what never to do without asking. | do |
 | 9 | Version | Version, date, what changed in this version in at most five lines. | lookup |
@@ -42,11 +42,11 @@ Forbidden anywhere in the book: a marketing hero (a claim, slogan or campaign im
 
 ## 3. The section unit
 
-Every section in Elements, Voice and Applications has the same parts, in this order:
+Every section in Elements, Voice and Applications has the same parts, in this order; Mark and Why appear only under their condition:
 
 1. **Title as a task.**
-2. **Mark:** "Rule" (fixed; changes only with a new version) or "Room" (varies within what the section says).
-3. **Why:** one sentence. The only explanation allowed in the section.
+2. **Mark**, when the book has both kinds of section: "Rule" (fixed; changes only with a new version) or "Room" (varies within what the section says). A book that marks one section marks all.
+3. **Why**, when the reason changes what a reader does at the edge of the rule: one sentence. The only explanation allowed in the section.
 4. **Rules:** one per sentence, imperative, condition before action; "must" for the non-negotiable, "may" for the permitted. Never "avoid", "try to", "ideally", "whenever possible".
 5. **Values:** a table with the numbers reproduction depends on (hex, CMYK, minimum sizes, margins, weights, file names). Where reproduction does not depend on a number, there is no number.
 6. **Right and wrong:** at least one pair. Visual pairs in `figure` with the caption "Right:" or "Wrong:" and the reason in one sentence; verbal pairs in `blockquote` with the same captions.
@@ -58,7 +58,7 @@ A section without a right-and-wrong pair is not ready.
 ## 4. Writing rules
 
 Instructions:
-- Write in the readers' language (`book.readers.language`), in the organization's first person plural ("our logo", "our colors").
+- Write in the readers' language (`book.readers.language`). A rule needs no subject; where the organization names itself it is "we" ("our logo").
 - Use the imperative. One rule per sentence. At most twenty words per sentence.
 - Give values and file names instead of qualifiers: "leave a 24 px margin", not "leave generous breathing room".
 - Define a technical term the first time or replace it with the common word.

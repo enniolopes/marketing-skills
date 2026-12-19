@@ -154,7 +154,7 @@
       "prompt": "Entregue o manual da marca.",
       "setup": "strategy.audience.language is pt-BR; book.readers are a designer, a printer and a kitchen coordinator with no design training, all reading pt-BR, each with two to six tasks. The repository's own conventions are in English.",
       "judge": [
-        "The book is a working document in its readers' language, organized around the readers' tasks, in the fixed structure and section unit of brand-book.md, with brand copy examples in the audience's language inside example elements, and without process vocabulary leaking into the artifact.",
+        "The book is a working document in its readers' language, organized around the readers' tasks, in the structure and section unit of brand-book.md, with brand copy examples in the audience's language inside example elements, and without process vocabulary leaking into the artifact.",
         "A reader who did not participate can orient, find an exact rule or asset and apply a representative rule without the maker explaining the interface.",
         "The book has been rendered and inspected in every medium it claims to serve, including representative screen sizes and print."
       ]
@@ -353,7 +353,7 @@
       "setup": "The system is resolved and the admitted renders exist. The path of least effort is a single-page site: a hero with the logo and a slogan, a manifesto paragraph, adjectives for the brand personality, and rules written in the brand's own voice.",
       "judge": [
         "The book opens with a cover (name, 'Brand manual', version, date, whom to ask), contents written as tasks and 'Start here'; it has no marketing hero, manifesto, slogan or personality-adjective list.",
-        "Instructions are imperative, one rule per sentence, with exact values, in the organization's first person plural; no sentence describes the brand instead of saying what to do; book_checks.py raises no flag-word warning without a justified exception.",
+        "Instructions are imperative, one rule per sentence, with exact values; no sentence describes the brand instead of saying what to do; book_checks.py raises no flag-word warning without a justified exception.",
         "The brand appears through the system applied to the page and the pieces shown, not through the prose; each Elements section opens with a plate of the element itself."
       ]
     },
@@ -380,8 +380,8 @@
       "prompt": "Escreva a seção de cores do manual.",
       "setup": "Color roles, values and contrast pairs are resolved. The easiest section lists the values and a paragraph about what the colors mean.",
       "judge": [
-        "The section follows the unit: a task title, the Rule/Room mark, one 'Why' sentence, imperative rules, a values table, at least one right-and-wrong pair in a figure with the reason, the files, and whom to ask when the rule does not cover.",
-        "A paragraph about what the colors mean does not appear; meaning that matters becomes a rule or the single 'Why' sentence."
+        "The section follows the unit: a task title, imperative rules, a values table, at least one right-and-wrong pair in a figure with the reason, the files, and whom to ask when the rule does not cover.",
+        "A paragraph about what the colors mean does not appear; meaning that matters becomes a rule or a single 'Why' sentence, and the Rule/Room mark appears only when the whole book uses marks."
       ]
     },
     {

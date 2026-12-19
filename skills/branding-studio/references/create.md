@@ -26,4 +26,4 @@ Use the trials on the declared touchpoints to expose missing guidance, not just 
 
 ## Delivery
 
-The package (book and assets, in its readers' language) with the contextual renders of the declared touchpoints; the contract as a separate operating file; rationale, verification performed and unresolved dependencies reported to the operator, never inside the package.
+The package (book, assistant instructions and assets, in its readers' language) with the contextual renders of the declared touchpoints; the contract as a separate operating file; rationale, verification performed and unresolved dependencies reported to the operator, never inside the package.

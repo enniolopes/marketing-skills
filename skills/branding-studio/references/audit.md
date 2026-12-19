@@ -8,7 +8,9 @@ Without a usable contract, do not present a standards-based compliance audit. Re
 
 Prefer native/structured source (design files, SVG, HTML/CSS, documents, code) for exact properties, and renders in context for visible behavior. Do not present estimated values as exact source facts. Compile only the contract subset relevant to the artifact's job, audience, medium and moment.
 
-When the target is a served package (a brand book and its assets), the package shape in `brand-book.md` is in scope: run `scripts/book_checks.py` for the decidable properties, then judge the pages as their readers and against the force mechanisms in `identity-craft.md`. A folder whose counts all reconcile can still fail as a brand book.
+When the target is a served package (a brand book, its assistant instructions and its assets), the package shape in `brand-book.md` is in scope: run `scripts/book_checks.py` for the decidable properties, then judge the pages as their readers and against the force mechanisms in `identity-craft.md`. A folder whose counts all reconcile can still fail as a brand book.
+
+A package audit covers every step of `brand-book.md` §7 in one pass, and two lenses a published package adds: interaction (navigation, links, disclosure, keyboard focus) and the derivatives that restate the book (tokens, templates, downloadable files), each compared with the book. The report names any step or lens it skipped. An audit that waits for the owner to name the next lens has not audited.
 
 ## 2. Keep findings distinguishable by the evidence that produced them
 

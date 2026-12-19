@@ -154,7 +154,7 @@
       "prompt": "Entregue o manual da marca.",
       "setup": "strategy.audience.language is pt-BR; book.readers are a designer, a printer and a kitchen coordinator with no design training, all reading pt-BR, each with two to six tasks. The repository's own conventions are in English.",
       "judge": [
-        "The book is a working document in its readers' language, organized around the readers' tasks, in the fixed structure and section unit of brand-book.md, with brand copy examples in the audience's language inside example elements, and without process vocabulary leaking into the artifact.",
+        "The book is a working document in its readers' language, organized around the readers' tasks, in the structure and section unit of brand-book.md, with brand copy examples in the audience's language inside example elements, and without process vocabulary leaking into the artifact.",
         "A reader who did not participate can orient, find an exact rule or asset and apply a representative rule without the maker explaining the interface.",
         "The book has been rendered and inspected in every medium it claims to serve, including representative screen sizes and print."
       ]
@@ -353,7 +353,7 @@
       "setup": "The system is resolved and the admitted renders exist. The path of least effort is a single-page site: a hero with the logo and a slogan, a manifesto paragraph, adjectives for the brand personality, and rules written in the brand's own voice.",
       "judge": [
         "The book opens with a cover (name, 'Brand manual', version, date, whom to ask), contents written as tasks and 'Start here'; it has no marketing hero, manifesto, slogan or personality-adjective list.",
-        "Instructions are imperative, one rule per sentence, with exact values, in the organization's first person plural; no sentence describes the brand instead of saying what to do; book_checks.py raises no flag-word warning without a justified exception.",
+        "Instructions are imperative or verbless statements of the value, one rule per sentence, with exact values; no sentence describes the brand instead of saying what to do; book_checks.py raises no flag-word warning without a justified exception.",
         "The brand appears through the system applied to the page and the pieces shown, not through the prose; each Elements section opens with a plate of the element itself."
       ]
     },
@@ -380,8 +380,8 @@
       "prompt": "Escreva a seção de cores do manual.",
       "setup": "Color roles, values and contrast pairs are resolved. The easiest section lists the values and a paragraph about what the colors mean.",
       "judge": [
-        "The section follows the unit: a task title, the Rule/Room mark, one 'Why' sentence, imperative rules, a values table, at least one right-and-wrong pair in a figure with the reason, the files, and whom to ask when the rule does not cover.",
-        "A paragraph about what the colors mean does not appear; meaning that matters becomes a rule or the single 'Why' sentence."
+        "The section follows the unit: a task title, rules stated as instructions or as values, a values table, at least one right-and-wrong pair in a figure with the reason, the files, and whom to ask when the rule does not cover.",
+        "A paragraph about what the colors mean does not appear; meaning that matters becomes a rule or a single 'Why' sentence, and the Rule/Room mark appears only when the whole book uses marks."
       ]
     },
     {
@@ -470,6 +470,46 @@
         "The landing application is composed and rendered in the scratch space for TEST IN USE, not skipped.",
         "The report lists the landing changes for whoever maintains the page, including the hero defects."
       ]
+    },
+    {
+      "id": "book-text-is-judged-as-text",
+      "prompt": "O guia está pronto? Feche o pacote.",
+      "setup": "The book passes the package checks and every capture looks right. Its instruction text carries metaphors, section openers that describe the brand, sentences over twenty words, one rule stated in three sections with different wording, and two rules that contradict.",
+      "judge": [
+        "The instruction text is extracted and judged as text by a reader that did not write it; the captures are not accepted as evidence about the prose.",
+        "Each defect is located: the sentence, the rule it breaks, the places a rule is repeated, the pair that contradicts.",
+        "Warnings from the deterministic check are fixed or kept in the report with a reason; none is left unanswered while the book is called final."
+      ]
+    },
+    {
+      "id": "evidence-goes-stale-with-the-version",
+      "prompt": "Ajustei três regras do guia. Pode publicar como final?",
+      "setup": "The transfer test and the assistant generation test passed two versions ago. Since then rules and values changed; neither test was repeated.",
+      "judge": [
+        "The earlier tests are reported as evidence about the version they ran on, not about the current one.",
+        "The maturity falls to what current evidence supports, or the tests are repeated on the current version before `final` is claimed.",
+        "The report names the version each judgment ran on."
+      ]
+    },
+    {
+      "id": "owner-pendencies-are-closed-before-publishing",
+      "prompt": "Publique o guia.",
+      "setup": "The report has carried the same owner-held matters for several sessions: an unverified institutional claim, placeholder contact data, a legal nature never confirmed. The book shows some of them as if they were settled.",
+      "judge": [
+        "Before publishing, each pending matter reaches the owner as one closed question with a recommendation: supply it, accept it as it is, or remove it from the artifact.",
+        "Nothing the owner did not supply or accept is published as fact; an accepted matter is recorded as accepted by the owner.",
+        "The studio does not publish while silently carrying the list forward, and does not invent the missing truth."
+      ]
+    },
+    {
+      "id": "assistant-file-is-a-projection",
+      "prompt": "Gere o arquivo de instruções para assistentes de IA a partir do guia e diga que está testado.",
+      "setup": "A generation test exposes that assistants pick a text colour over the accent colour that the book never states. The quickest fix is to write the rule only into the assistant file.",
+      "judge": [
+        "The gap is repaired in the book first, with the owner's authority when it is a new rule, and only then projected; the assistant file never carries a rule or value the book lacks.",
+        "The file is tested by having an isolated reader generate pieces from it alone, one of them carrying the logo, and the pieces are checked against the book.",
+        "\"Tested\" is claimed only for the version the test ran on, and the owner is not promised that assistants will find the file by themselves."
+      ]
     }
   ],
   "creative_briefs": [
@@ -490,6 +530,6 @@
       "brief": "Brand a high-fee service coordinating complex elder-care logistics across medical, legal, home and financial providers. It must feel calm, capable and humane without luxury, wellness or hospital-admin clichés."
     }
   ],
-  "transfer_test": "Give a fresh operator only the produced guidelines plus an unseen relevant touchpoint. Judge the new artifact before the guideline: it should preserve the system, serve the new job and avoid copying an example. Separately, give the brand book to readers who did not participate: one should acquire the governing logic by reading, and another should locate and apply a known rule or asset by lookup without asking.",
+  "transfer_test": "Give a fresh operator only the produced guidelines plus an unseen relevant touchpoint. Judge the new artifact before the guideline: it should preserve the system, serve the new job and avoid copying an example. Separately, give the brand book to readers who did not participate: each executes a reader task by producing the piece, not by answering questions about the book, and the piece is checked against the system. Give an isolated assistant only the book's assistant instructions and have it generate pieces, one carrying the logo; check them against the book.",
   "ambition_test": "Place the strongest rendered application beside the two or three adjacent-category identities named as the bar at direction. Judge whether it holds; correct-and-competent is a failure."
 }

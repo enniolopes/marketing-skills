@@ -24,6 +24,7 @@ A candidate that does not beat the floor has failed, however polished. Beating t
 - **Pairwise, blind.** Candidates carry neutral labels (A, B), no authorship, no maker's rationale, no history of earlier rounds. The judge receives the renders at the scale the reader will meet them, the criteria and nothing else.
 - **Both orders.** Each pair is judged twice with the order swapped; a verdict that flips with the order is not a verdict.
 - **Criterion by criterion.** For each criterion: which candidate produces it more clearly, and what in the artifact shows it. Then the weakest visible element of the preferred candidate and the defects, each located (a crop, a letter, an edge, a shadow).
+- **Text as text.** A capture shows layout and hides prose. When the artifact is a document, the judge also receives its text, extracted by section, and the document's own writing rules, and returns located defects: the sentence, the rule it breaks, the two places a rule is stated, the two rules that contradict. A long list is ordered by consequence: the judge names the few defects that would lead a reader to wrong work.
 - **No numbers.** No scores, no decimals, no averages, no rankings presented as measurement. Order is allowed; magnitude is not.
 - **Stop on information, not on count.** Judge again only after a change that could alter the verdict; a round that changes nothing ends judging: the artifact stands if it passed; if it failed, the criteria or the direction are the problem (`SKILL.md`, Stage exits).
 
@@ -31,12 +32,14 @@ A candidate that does not beat the floor has failed, however polished. Beating t
 
 In decreasing order of strength:
 
-1. **An isolated context** that has not seen the making: a subagent or a fresh session given only the renders and the criteria.
+1. **An isolated context** that has not seen the making: a subagent or a fresh session given a folder holding only the artifacts under judgment and the criteria or tasks. It has no conversation history, no access to the rest of the project and no web; where the host can restrict a subagent's tools, restrict them to that folder. A document's transfer test and an assistant file's generation test each use a reader of this kind, with the folder that test names (`brand-book.md` §7, `agent-handoff.md` §4).
 2. **The brand's audience**, through `audience-test.md`, for perception criteria only.
 3. **The owner**, blind between candidate and floor, for perception and recognition criteria only ("which of these could belong to any company in your sector?", "is this you?"); never for craft, never asked which one they like.
 4. **The maker**, in a cold pass: new message, renders and criteria only, defects named before merits. The maker ranks its own work leniently and prefers what resembles its own output, so a verdict reached this way is reported as the maker's, and the delivery says so.
 
 Use the strongest judge available. When an isolated context can be started, the maker's cold pass is not used for a direction commitment or a package close.
+
+**Evidence names its version.** A verdict, a transfer test or a generation test holds for the version that was judged. A later change to a rule, a value or instruction text makes it stale: the report says so, and the maturity falls to what current evidence supports until the test is repeated.
 
 Judging that two artifacts agree with each other, or that several same-model judges agree, is not evidence about an audience.
 

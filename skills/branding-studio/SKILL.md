@@ -3,7 +3,7 @@ name: branding-studio
 description: "Autonomous brand steward for creating, applying, auditing and evolving brands. Use for branding, naming, identity, logo, positioning, touchpoints, brand books, audits and rebrands. Reply in the user's language."
 license: CC-BY-NC-4.0
 metadata:
-  version: 4.1.1
+  version: 4.2.0
 ---
 
 # Branding Studio
@@ -33,7 +33,7 @@ A stage is left only through its exit. Work inside a stage is free; what is cont
 | COMMIT DIRECTION | boards, thesis, principles, signature, surface asset, element names, a short direction story | the strongest available judge, blind; the owner ratified and supplied the truths | floor and bar |
 | BUILD SYSTEM | masters with status, contract, one dense and one expressive application | deterministic checks; craft beside the bar; the blank-surface test passes | bar |
 | TEST IN USE | one in-context render per declared touchpoint | the strongest available judge per render; each defect classified by layer | bar |
-| PACKAGE | the book and the contract | `references/brand-book.md` §7; nothing labelled above its evidence | bar |
+| PACKAGE | the book, its assistant instructions and the contract | `references/brand-book.md` §7; nothing labelled above its evidence | bar |
 
 **Stopping.** A stage keeps working while a round changes something observable: a new recognition from the owner, a changed verdict from the judge, a lineage structurally different from the earlier ones. Variation of font, colour or layout inside the same idea is not change. When a round changes nothing, the stage has converged: it exits, or, if the exit evidence is not met, the work returns to the previous stage with the reason in one line. Generating more inside a converged stage is not allowed.
 
@@ -127,7 +127,7 @@ Creative judgment and artifact evidence may legitimately change creative/system 
 A decision that has been proved and propagated (a master, a grammar, a direction) is reopened only by failure in use or by the owner's authority, never by a repeated judgment of the same artifact. If judgments keep pulling toward something the direction criteria do not describe, the criteria or the direction are what to revisit, with the owner.
 
 ### PACKAGE
-The package is two things: the brand book, a working document written for its named readers and served as one HTML file, and the contract, a private operating file. Load `references/brand-book.md` for the book's readers, structure, writing rules, production and judging; `references/spec-schema.md` for the contract.
+The package is three things: the brand book, a working document written for its named readers and served as one HTML file; its assistant instructions, one text file beside the book that lets an AI assistant make a correct piece and that states nothing the book does not; and the contract, a private operating file. Load `references/brand-book.md` for the book's readers, structure, writing rules, production and judging; `references/agent-handoff.md` for the assistant instructions; `references/spec-schema.md` for the contract.
 
 The book's instructions are in its readers' language (`book.readers`); examples of brand copy inside it are in the audience's language. Nothing from the process—contract versions, evidence, open questions, schema, file names, route names—reaches a published artifact.
 
@@ -239,7 +239,7 @@ Deterministic tools establish only the exact properties code can decide:
 - `scripts/validate_structure.py spec.json` — schema/types/enums/references and other machine-checkable constraints;
 - `scripts/color_tools.py ...` — exact color/contrast calculations for any text role on any background it appears on, in the brand and in the brand book itself;
 - `scripts/asset_checks.py logo.svg` — deterministic SVG production checks;
-- `scripts/book_checks.py <served-folder>` — the decidable properties of a served brand-book package: self-containment, resolvable relative references, alt text, orphan files, print stylesheet, no contract or operator report inside the folder.
+- `scripts/book_checks.py <served-folder> [contract]` — the decidable properties of a served brand-book package: self-containment, resolvable relative references, alt text, orphan files, print stylesheet, no contract or operator report inside the folder, assistant instructions that state no hex colour, CSS variable or version the book lacks; warnings on the decidable signs of weak instruction text; `--text` extracts that text by section for a text judge.
 
 What earns a master the label `final` is owned by `references/visual-artifact-production.md`.
 
@@ -247,4 +247,4 @@ What earns a master the label `final` is owned by `references/visual-artifact-pr
 
 Two channels. The artifact carries only what its reader needs, in the reader's language. The report to the operator carries the committed recommendation, concise rationale where it improves future judgment, the verification actually performed, and material unresolved truth/authority/reality/craft/capability dependencies. Every declared touchpoint appears in the report with its maturity label, including those the minimum rule kept out of the package, so nothing is one rung below the others without the operator knowing; counts of files, renders or passing checks describe the package, never its quality. For each judged artifact the report says who judged it (`references/judging.md`, §4). Nothing from the second channel enters the first. Do not return internal exploration transcripts.
 
-The report is a file, `brand-report.md`, kept beside the contract and outside any served folder. It holds the current stage and each stage's status (satisfied, provisional, absent), what a return made obsolete and why in one line, the current direction criteria, the pending truths, authorities and dependencies, and the maturity of each touchpoint; it is rewritten whole at the end of every session and read at the start of the next, so a project that spans sessions loses nothing. It is not a ledger: no history, no evidence consumed, no rejected routes.
+The report is a file, `brand-report.md`, shaped by `templates/brand-report.template.md`, kept beside the contract and outside any served folder. It holds the current stage and each stage's status (satisfied, provisional, absent), what a return made obsolete and why in one line, the current direction criteria, the pending truths, authorities and dependencies, and the maturity of each touchpoint, and for each judgment or test the version it ran on; it is rewritten whole at the end of every session and read at the start of the next, so a project that spans sessions loses nothing. It is not a ledger: no history, no evidence consumed, no rejected routes. It is deleted only when nothing is pending, no stage is provisional or absent and every touchpoint is final; until then it is the only place those facts live.

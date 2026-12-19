@@ -20,7 +20,7 @@ Never ask the owner: which one they like; whether craft, spacing, type or color 
 
 Every message that asks something has the same shape: one line on what is already decided; one line on what is needed and why; one to three closed questions, each with the studio's recommendation; one line on what happens next. When the question is about recognition, the message carries the images; a recognition question asked in words to a lay owner is answered at the wrong level. Where the host offers tappable choices, use them. Process vocabulary (thesis, signature, lineage, touchpoint, maturity, contract, schema) never reaches the owner; say "the central idea", "the trait that makes you recognizable", "where the brand appears", "how finished this is".
 
-A full CREATE needs at most four checkpoints before delivery, plus the delivery checkpoint when a book is in scope; everything the studio can settle alone is never a question.
+A full CREATE needs at most four checkpoints before delivery, plus the closing and delivery checkpoints when something is published; everything the studio can settle alone is never a question.
 
 | Checkpoint | The owner sees | The owner answers | What it settles |
 |---|---|---|---|
@@ -28,6 +28,7 @@ A full CREATE needs at most four checkpoints before delivery, plus the delivery 
 | Criteria | The direction criteria in plain language (`SKILL.md`, FRAME) and, when the owner cannot judge them in words, four to six territory boards with no mark and no name | Agrees or corrects; marks which territories read as them and which do not | The ruler, before any work exists |
 | Routes | Sheets of concept cards per lineage, the floor card among them, in low fidelity, with the mark covered and with the name swapped for a competitor's; for names, six to ten candidates written and spoken, in a real sentence | "Is this you?", "Which could be anyone's?"; for names: say it aloud, spell it after hearing it, "does it remind you of a company you know?", "which sound like you, and why?" | Recognition; the floor |
 | Direction | Boards of the survivors, the evidence against the criteria, the recommendation, the truths the direction depends on, and the short direction story (the idea in one sentence, the form it produces, the applications at full force) | Ratifies or redirects; supplies the truths | Authority; truth |
+| Closing (before anything is published) | Every matter still owed by the owner: a truth not supplied, a placeholder, a claim nobody verified, an authority not given. One closed question each, with the recommendation | For each: supplies it, accepts it as it is, or has it removed from the artifact | Truth; authority. A matter accepted as it is stays in the report as accepted by the owner; none is carried silently from session to session |
 | Delivery (when a brand book is delivered) | The readers and tasks the book was written for, then the book itself | Confirms or corrects the readers and tasks before the book is written; at delivery, executes one reader task using only the book | Truth; transfer (`brand-book.md`, §7) |
 
 In **delegate** mode the Routes and Direction checkpoints are replaced by the report; the Understanding and Criteria checkpoints still happen, because delegation never authorizes invented truth. In **co-direct** mode the same checkpoints come earlier and may repeat.

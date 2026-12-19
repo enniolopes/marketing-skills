@@ -36,7 +36,7 @@ This order is the default; a book departs from it only where its readers' tasks 
 
 **One home per rule.** Each rule and each value is stated in one section; every other place that needs it links there. A rule stated twice becomes two rules at the first edit.
 
-**A section opens with the task.** Under the title, at most one instruction sentence saying what the reader does with the section. An opener never describes the brand.
+**A section opens with its use.** Under the title, at most two sentences saying what the section holds or what the reader does with it ("Four colours, each with one function, in this proportion."). An opener never qualifies the brand.
 
 Forbidden anywhere in the book: a marketing hero (a claim, slogan or campaign image), a manifesto, an opening slogan, a list of personality adjectives, an archetype, "our values" without a decision attached, a section without a task, an invented reader, a render below the floor, and process vocabulary (contract, schema, thesis, signature, maturity, route, evidence, open questions, prompts).
 
@@ -47,7 +47,7 @@ Every section in Elements, Voice and Applications has the same parts, in this or
 1. **Title as a task.**
 2. **Mark**, when the book has both kinds of section: "Rule" (fixed; changes only with a new version) or "Room" (varies within what the section says). A book that marks one section marks all.
 3. **Why**, when the reason changes what a reader does at the edge of the rule: one sentence. The only explanation allowed in the section.
-4. **Rules:** one per sentence, imperative, condition before action; "must" for the non-negotiable, "may" for the permitted. Never "avoid", "try to", "ideally", "whenever possible".
+4. **Rules:** one per sentence, in the imperative or as a verbless statement of the value (§4), condition before action; "must" for the non-negotiable, "may" for the permitted. Never "avoid", "try to", "ideally", "whenever possible".
 5. **Values:** a table with the numbers reproduction depends on (hex, CMYK, minimum sizes, margins, weights, file names). Where reproduction does not depend on a number, there is no number.
 6. **Right and wrong:** at least one pair. Visual pairs in `figure` with the caption "Right:" or "Wrong:" and the reason in one sentence; verbal pairs in `blockquote` with the same captions.
 7. **Files:** the ones the task uses, linked to the folder.
@@ -59,7 +59,7 @@ A section without a right-and-wrong pair is not ready.
 
 Instructions:
 - Write in the readers' language (`book.readers.language`). A rule needs no subject; where the organization names itself it is "we" ("our logo").
-- Use the imperative. One rule per sentence. At most twenty words per sentence.
+- State each rule in the imperative or as a verbless sentence that gives the value ("Plain background.", "Two fields."). Either way the reader knows what to do from that sentence alone. One rule per sentence. At most twenty words per sentence.
 - Give values and file names instead of qualifiers: "leave a 24 px margin", not "leave generous breathing room".
 - Define a technical term the first time or replace it with the common word.
 - Titles predict content. No title is a question.

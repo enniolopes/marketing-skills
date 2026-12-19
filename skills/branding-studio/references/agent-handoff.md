@@ -17,7 +17,7 @@ The format is the llms.txt convention. Read its current specification (llmstxt.o
 3. **Values to generate without opening the book.** Exact and named as the book names them: colours with role, value and variable name; the text and background pairs that are allowed; type families, sizes by role and fallbacks; logo files by variant, minimum sizes and clear space; the states of each graphic device; voice as writing decisions, forbidden words, date and number formats; per touchpoint, what a piece carries and what it does not.
 4. **Links.** Files to download (logos, tokens, fonts, templates) and the book's sections by anchor, each with a note saying when to open it.
 
-Write it in the readers' language. Keep it as short as the test in §4 allows: a value an assistant got wrong for lack of it belongs in the file; a value no piece needed stays behind a link.
+Write it in the readers' language. Keep it as short as the test in §4 allows: a value an assistant got wrong for lack of it belongs in the file; a value no piece needed stays behind a link. The file is enough on its own for the tested pieces; it does not send the assistant to a longer text for a value those pieces need.
 
 ## 3. How it reaches an assistant
 
@@ -33,13 +33,14 @@ It is one file handed over in three ways. Do not promise the owner that assistan
 
 A file that reads well proves nothing; what it makes an assistant produce does.
 
-1. Give an isolated reader (`judging.md`, §4) only the file and the downloadable files it links to: not the book, not the project, no web.
+1. Give an isolated reader (`judging.md`, §4) only the file and the downloadable files it links to: not the book, not a full-text copy of the book, not the project, no web. When the file gives public addresses, tell the reader where each one is in the folder.
 2. Have it execute the assistant reader's tasks from `book.readers`; when the contract names no assistant reader, add one first (`brand-book.md`, §1). Between them the tasks cover a piece that carries the logo, a piece of text only and, when the brand lives on screens, a piece in code.
-3. Check each piece against the book, not against the file, and classify each deviation:
+3. Have the reader also return its notes: each decision with the sentence of the file it rests on, each point where the file lacked what the piece needed and what the reader did, and each point where the file was ambiguous. The notes show the gaps a correct piece hides.
+4. Check each piece against the book, not against the file, and classify each deviation, each gap and each ambiguity:
    - the book has it and the file does not: project it;
    - the book does not have it: repair the book first (§1), then project;
    - the file has it and the assistant ignored it: move it up, shorten it or state it as a prohibition.
-4. Repeat with a fresh isolated reader after each change. Stop when a round produces no wrong value, no drawn logo, no invented fact and no missing required element; a round that changes only detail has converged (`SKILL.md`, Stopping).
+5. Repeat with a fresh isolated reader after each change. Stop when a round produces no wrong value, no drawn logo, no invented fact and no missing required element; a round that changes only detail has converged (`SKILL.md`, Stopping).
 
 Without an isolated context the maker runs the tasks in a cold pass and the report says so; the maker knows the book, so that pass finds little.
 

@@ -14,13 +14,14 @@ stylesheets, and its relative Markdown links must resolve. Other notations (rgb(
 versions, HTML inside the file) are not compared. A contract path that cannot be read is a failure.
 Warnings only, never failures, because presence is decidable and appropriateness is not: a missing <html lang>,
 an empty alt, a missing llms.txt, and in instruction text (text outside figure/blockquote/code/pre/samp) flag words, exclamation
-marks, sentences over twenty words, sentences repeated across the book and markers of data still owed (these
-also in the assistant file); with a contract given, colours it declares that the book never states.
+marks, sentences over twenty words and markers of data still owed (these also in the assistant file, outside
+code); with a contract given, colours it declares that the book never states.
 It establishes nothing about what the pages teach or how they look.
 
 Usage:
     python book_checks.py path/to/served-folder [path/to/brand-spec.json]
-    python book_checks.py path/to/served-folder --text    # instruction text by section, for a text judge
+    python book_checks.py path/to/served-folder --text    # instruction text by section, inline code kept in
+                                                          # backticks, for a text judge
 
 Exit 0 = no blocking package failures.
 """
@@ -45,6 +46,9 @@ CONTRACT_KEYS = {"creative_direction", "strategy"}
 # Instruction text is everything outside these elements; brand copy shown as an example lives inside them
 # (brand-book.md, §4), so a flag word there is the brand's voice, not the manual's.
 EXAMPLE_TAGS = {"figure", "blockquote", "code", "pre", "samp", "script", "style"}
+# Inline code inside an instruction (a file name, a variable) is no instruction text, but a reader of the
+# instruction needs it: the text extracted for a judge keeps it, in backticks.
+INLINE_CODE_TAGS = {"code", "samp"}
 
 # Words that describe a brand instead of telling a reader what to do. Presence is decidable; whether a given
 # use is wrong is not, so these only ever produce warnings. Keyed by the primary subtag of <html lang>.
@@ -71,7 +75,6 @@ TEXT_SUFFIXES = {".txt", ".md"}
 ASSISTANT_FILE = "llms.txt"
 ASSISTANT_PREFIX = "llms"  # llms.txt and its companions; a licence or a readme is not a projection
 MAX_SENTENCE_WORDS = 20  # brand-book.md §4
-MIN_REPEAT_WORDS = 6     # shorter repeats are labels and table cells, not rules
 
 SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
 # A colour stands alone: "#decadent" is a word and "page.html#facade" is an anchor.
@@ -122,8 +125,8 @@ def _read_projection(text: str) -> tuple[set[str], list[str]]:
     return values, [link for link in links if link]
 
 
-def _sentences(blocks: list[tuple[str, str]]) -> list[str]:
-    return [s for kind, text in blocks if kind == "text" for s in SENTENCE_END.split(text) if s]
+def _sentences(blocks: list[tuple[str, str, str]]) -> list[str]:
+    return [s for kind, text, _ in blocks if kind == "text" for s in SENTENCE_END.split(text) if s]
 
 
 def _words(sentence: str) -> list[str]:
@@ -137,15 +140,6 @@ def _long_sentences(sentences: list[str]) -> list[str]:
         if len(words) > MAX_SENTENCE_WORDS:
             found.append(f"{' '.join(words[:8])}… ({len(words)} words)")
     return found
-
-
-def _repeated_sentences(sentences: list[str]) -> list[str]:
-    counts: dict[str, int] = {}
-    for sentence in sentences:
-        if len(_words(sentence)) >= MIN_REPEAT_WORDS:
-            key = sentence.lower().strip(" .!?…:;")
-            counts[key] = counts.get(key, 0) + 1
-    return [f"{key} (×{count})" for key, count in counts.items() if count > 1]
 
 
 def _filler_markers(text: str) -> list[str]:
@@ -228,8 +222,11 @@ class _BookParser(HTMLParser):
         self.images_empty_alt = 0
         self.images = 0
         self.lang = ""
-        self.blocks: list[tuple[str, str]] = []  # ("heading" | "text", instruction text of one block)
+        # One entry per block: "heading" | "text", its instruction text, and the same text with inline code shown.
+        self.blocks: list[tuple[str, str, str]] = []
         self._buffer: list[str] = []
+        self._shown: list[str] = []
+        self._hard_depth = 0  # inside an example element other than inline code
         self._boundary = ""  # since the last text: "loose" (a container was crossed) or "label" (phrasing closed)
         self._in_style = False
         self._skip_depth = 0  # inside figure/blockquote/code/pre/samp/script/style
@@ -259,13 +256,15 @@ class _BookParser(HTMLParser):
 
     def flush_text(self, kind: str = "text") -> None:
         text = " ".join("".join(self._buffer).split())
-        self._buffer = []
-        if text:
-            self.blocks.append((kind, text))
+        shown = " ".join("".join(self._shown).split())
+        self._buffer, self._shown = [], []
+        if text or shown:
+            self.blocks.append((kind, text, shown))
 
     def _cross(self, tag: str, closing: bool = False) -> None:
         if tag == "br":
             self._buffer.append(" ")
+            self._shown.append(" ")
         elif tag not in TIGHT_TAGS:
             self._boundary = "loose"
         elif closing and not self._boundary:
@@ -281,6 +280,10 @@ class _BookParser(HTMLParser):
             self._in_style = True
         if tag in EXAMPLE_TAGS:
             self._skip_depth += 1
+            if tag not in INLINE_CODE_TAGS:
+                self._hard_depth += 1
+            elif not self._hard_depth:
+                self._shown.append("`")
 
     def handle_startendtag(self, tag, attrs):
         self._tag(tag.lower(), attrs)
@@ -297,22 +300,32 @@ class _BookParser(HTMLParser):
             self._in_style = False
         if tag in EXAMPLE_TAGS and self._skip_depth:
             self._skip_depth -= 1
+            if tag not in INLINE_CODE_TAGS:
+                self._hard_depth = max(0, self._hard_depth - 1)
+            elif not self._hard_depth:
+                self._shown.append("`")
 
     def handle_data(self, data):
         if self._in_style:
             self.css.append(data)
-        elif not self._skip_depth and data:
-            # Containers laid out as blocks (a numbered label, a stacked span) carry no whitespace between them;
-            # without this, "vez.</span><span>No" reads as one word and two sentences read as one. A phrasing
-            # element separates only a closed run-in label from its sentence ("vez.</strong>No"), never
-            # "marca.<b>svg" or "logo.<b>SVG".
-            last, first = (self._buffer[-1][-1:] if self._buffer else ""), data[0]
-            if last and not last.isspace() and not first.isspace() and (
-                    (self._boundary == "loose" and first not in NO_SPACE_BEFORE and last not in NO_SPACE_AFTER)
-                    or (self._boundary == "label" and last in ".!?…" and first.isupper())):
-                self._buffer.append(" ")
+        elif data:
+            if not self._skip_depth:
+                self._put(self._buffer, data)
+            if not self._hard_depth:
+                self._put(self._shown, data)
             self._boundary = ""
-            self._buffer.append(data)
+
+    def _put(self, buffer: list[str], data: str) -> None:
+        # Containers laid out as blocks (a numbered label, a stacked span) carry no whitespace between them;
+        # without this, "vez.</span><span>No" reads as one word and two sentences read as one. A phrasing
+        # element separates only a closed run-in label from its sentence ("vez.</strong>No"), never
+        # "marca.<b>svg" or "logo.<b>SVG".
+        last, first = (buffer[-1][-1:] if buffer else ""), data[0]
+        if last and not last.isspace() and not first.isspace() and (
+                (self._boundary == "loose" and first not in NO_SPACE_BEFORE and last not in NO_SPACE_AFTER)
+                or (self._boundary == "label" and last in ".!?…" and first.isupper())):
+            buffer.append(" ")
+        buffer.append(data)
 
 
 def _css_refs(text: str) -> list[str]:
@@ -323,7 +336,7 @@ def _root_books(root: Path) -> list[Path]:
     return sorted(p for p in root.iterdir() if p.is_file() and p.suffix.lower() in {".html", ".htm"})
 
 
-def _blocks(book: Path) -> tuple[_BookParser, list[tuple[str, str]]]:
+def _blocks(book: Path) -> tuple[_BookParser, list[tuple[str, str, str]]]:
     parser = _BookParser()
     parser.feed(book.read_text(encoding="utf-8", errors="replace"))
     parser.flush_text()
@@ -337,8 +350,9 @@ def instruction_text(folder: str | Path) -> str:
     if not root.is_dir():
         raise NotADirectoryError(f"not a directory: {root}")
     for book in _root_books(root):
-        for kind, text in _blocks(book)[1]:
-            lines.append(f"\n## {text}\n" if kind == "heading" else text)
+        for kind, _, shown in _blocks(book)[1]:
+            if shown:
+                lines.append(f"\n## {shown}\n" if kind == "heading" else shown)
     return "\n".join(lines).strip() + "\n"
 
 
@@ -400,7 +414,7 @@ def inspect_folder(folder: str | Path, contract: str | Path | None = None) -> di
             queue.append(target)
 
     lang = ""
-    blocks: list[tuple[str, str]] = []
+    blocks: list[tuple[str, str, str]] = []
     stated: list[str] = []                     # source of the book and its stylesheets
     projections: list[tuple[Path, str, set[str]]] = []   # assistant files the book links to, and what they state
 
@@ -502,7 +516,7 @@ def inspect_folder(folder: str | Path, contract: str | Path | None = None) -> di
             passed.append(f"book declares lang={lang}")
         else:
             warnings.append("book has no <html lang>; readers and screen readers need it")
-        instruction = " ".join(text for _, text in blocks)
+        instruction = " ".join(text for _, text, _ in blocks)
         flagged = _flag_words(instruction, lang)
         if flagged:
             warnings.append(
@@ -515,11 +529,7 @@ def inspect_folder(folder: str | Path, contract: str | Path | None = None) -> di
         if long_ones:
             warnings.append(f"{len(long_ones)} instruction sentence(s) over {MAX_SENTENCE_WORDS} words "
                             f"(brand-book.md §4): {long_ones[:5]}")
-        repeated = _repeated_sentences(sentences)
-        if repeated:
-            warnings.append(f"instruction sentences repeated across the book ({len(repeated)}; "
-                            f"brand-book.md §2, one home per rule): {repeated[:5]}")
-        filler = _filler_markers(" ".join([instruction] + [text for _, text, _ in projections]))
+        filler = _filler_markers(" ".join([instruction] + [MD_CODE.sub(" ", text) for _, text, _ in projections]))
         if filler:
             warnings.append(f"pending or filler markers in instruction text or assistant instructions (resolve "
                             f"them or name them in the report): {filler}")

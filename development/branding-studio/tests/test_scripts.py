@@ -229,7 +229,32 @@ class BrandingStudioScriptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             write_package(Path(tmp), extra=extra)
             text = book_checks.instruction_text(tmp)
-        self.assertIn("Use sempre o arquivo no topo.", text)
+        self.assertIn("Use sempre o arquivo `marca.svg` no topo.", text)
+
+    def test_code_is_shown_to_the_text_judge_but_not_counted_as_instruction(self):
+        extra = ("<p>Aplique <code>--cor-fundo</code>, nunca <code>elegante</code>.</p>"
+                 "<blockquote>Frase de exemplo com <code>codigo</code>.</blockquote><pre>bloco inteiro</pre>")
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp), extra=extra)
+            text = book_checks.instruction_text(tmp)
+            report = book_checks.inspect_folder(tmp)
+        self.assertIn("Aplique `--cor-fundo`, nunca `elegante`.", text)
+        self.assertNotIn("exemplo", text)
+        self.assertNotIn("bloco inteiro", text)
+        self.assertFalse(any("flag words" in w for w in report["warnings"]), report["warnings"])
+
+    def test_repeated_sentences_are_left_to_the_text_judge(self):
+        rule = "Deixe sempre uma margem de 24 px em volta do logo."
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp), extra=f"<p>{rule}</p><ul><li>{rule}</li></ul>")
+            report = book_checks.inspect_folder(tmp)
+        self.assertFalse(any("repeated" in w for w in report["warnings"]), report["warnings"])
+
+    def test_filler_marker_shown_as_code_in_the_assistant_file_is_not_flagged(self):
+        llms = "# Marca\n\nDado que falta: escreva `[DADO A CONFIRMAR: o quê]`.\n\n```\n[a definir]\n```\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self._package_with_assistant_file(tmp, llms)
+        self.assertFalse(any("pending or filler" in w for w in report["warnings"]), report["warnings"])
 
     def test_phrasing_elements_never_split_a_word_or_a_sentence(self):
         extra = ("<p><strong>Uma vez.</strong>Abra marca.<b>svg</b> da Mega<b>Rede</b> com CO<sub>2</sub>.</p>"
@@ -250,17 +275,6 @@ class BrandingStudioScriptTests(unittest.TestCase):
             write_package(Path(tmp), extra=extra)
             text = book_checks.instruction_text(tmp)
         self.assertIn("01 Use o logo uma vez. Deixe a margem, sempre.", text)
-
-    def test_repeated_rule_warns_once_per_rule(self):
-        rule = "Deixe sempre uma margem de 24 px em volta do logo."
-        extra = f"<h2>Usar o logo</h2><p>{rule}</p><h2>Montar um cartaz</h2><ul><li>{rule}</li></ul><blockquote>{rule}</blockquote>"
-        with tempfile.TemporaryDirectory() as tmp:
-            write_package(Path(tmp), extra=extra)
-            report = book_checks.inspect_folder(tmp)
-        self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
-        found = [w for w in report["warnings"] if "repeated" in w]
-        self.assertEqual(len(found), 1, report["warnings"])
-        self.assertIn("margem de 24 px", found[0])
 
     def test_filler_marker_warns(self):
         with tempfile.TemporaryDirectory() as tmp:

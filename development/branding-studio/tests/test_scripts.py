@@ -231,6 +231,15 @@ class BrandingStudioScriptTests(unittest.TestCase):
             text = book_checks.instruction_text(tmp)
         self.assertIn("Use sempre o arquivo no topo.", text)
 
+    def test_phrasing_elements_never_split_a_word_or_a_sentence(self):
+        extra = ("<p><strong>Uma vez.</strong>Abra marca.<b>svg</b> da Mega<b>Rede</b> com CO<sub>2</sub>.</p>"
+                 "<h2>Guia<br>da marca</h2>")
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp), extra=extra)
+            text = book_checks.instruction_text(tmp)
+        self.assertIn("Uma vez. Abra marca.svg da MegaRede com CO2.", text)
+        self.assertIn("## Guia da marca", text)
+
     def test_stacked_inline_elements_do_not_glue_sentences(self):
         extra = "<p><span>01</span><span>Use o logo uma vez.</span><span>Deixe a margem</span>, sempre.</p>"
         with tempfile.TemporaryDirectory() as tmp:
@@ -251,13 +260,14 @@ class BrandingStudioScriptTests(unittest.TestCase):
 
     def test_filler_marker_warns(self):
         with tempfile.TemporaryDirectory() as tmp:
-            write_package(Path(tmp), extra="<p>Telefone: a definir. Lorem ipsum dolor.</p>")
+            write_package(Path(tmp), extra="<p>Telefone: [a definir]. Lorem ipsum dolor. A grade ajuda a definir o tamanho em todo material.</p><h2>PARA TODO MATERIAL</h2>")
             report = book_checks.inspect_folder(tmp)
         self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
         found = [w for w in report["warnings"] if "pending or filler" in w]
         self.assertEqual(len(found), 1, report["warnings"])
-        self.assertIn("a definir", found[0])
-        self.assertIn("lorem ipsum", found[0])
+        self.assertIn("[a definir]×1", found[0])
+        self.assertIn("lorem ipsum×1", found[0])
+        self.assertNotIn("TODO", found[0])
 
     def test_instruction_text_is_extracted_by_section(self):
         extra = ("<h2>Usar o logo</h2><p>Use o arquivo marca.svg.</p>"
@@ -306,6 +316,38 @@ class BrandingStudioScriptTests(unittest.TestCase):
             self.assertIn(value, joined)
         self.assertNotIn("#1F6E43", joined)
         self.assertIn("logo/selo.svg", joined)
+
+    def test_projection_reads_values_not_lookalikes(self):
+        llms = ("# Marca\n\nUse verde --nunca vermelho-- no fundo. <!--nota--> Veja #decadent.\n\n"
+                "- [Guia](https://example.org/guia#abcdef)\n- [Logo](index.html#facade)\n"
+                "- [Com espaço](<foto/prato 2x.jpg>)\n- [Ref][m]\n\n[m]: logo/marca.svg\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self._package_with_assistant_file(tmp, llms)
+        self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
+
+    def test_projection_reference_links_and_dotted_numbers_are_checked(self):
+        llms = "# Marca\n\nPublicado em 19.12.26. Use `var(--cor-outra)`.\n\n[Selo][s]\n\n[s]: logo/selo.svg\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self._package_with_assistant_file(tmp, llms)
+        joined = "\n".join(report["failures"])
+        for value in ("19.12.26", "--cor-outra", "logo/selo.svg"):
+            self.assertIn(value, joined)
+
+    def test_linked_licence_text_is_not_a_projection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp), extra='<a href="OFL.txt">Licença da fonte</a>')
+            (Path(tmp) / "OFL.txt").write_text("Version 1.1.0 of the licence. Run with `--help`. #ABCDEF\n")
+            report = book_checks.inspect_folder(tmp)
+        self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
+
+    def test_unreadable_contract_is_a_failure_not_a_crash(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
+            write_package(Path(tmp))
+            contract = Path(outside) / "brand-spec.json"
+            contract.write_bytes(b'{"a":"\xff"}')
+            report = book_checks.inspect_folder(tmp, contract)
+            self.assertEqual(book_checks.main(["book_checks.py", str(Path(outside) / "nowhere"), "--text"]), 1)
+        self.assertTrue(any("contract not readable" in f for f in report["failures"]))
 
     def test_contract_colours_the_book_never_states_warn(self):
         spec = {"meta": {"schema_version": 5}, "visual": {"tokens": {"color": {

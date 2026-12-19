@@ -17,9 +17,9 @@ Do not start the book until all of these exist:
 
 Default readers for a small business: the owner; whoever makes pieces (a designer or a freelancer); whoever produces them (a printer, a developer); whoever writes messages; and an AI assistant asked to make a piece. The assistant's tasks are generation tasks ("generate the event invitation", "write the sign-in screen"), and what it reads is the assistant instructions, not the book (`agent-handoff.md`).
 
-## 2. Structure
+## 2. Fixed structure
 
-This order is the default; a book departs from it only where its readers' tasks read better in another order. A section exists only when a reader task needs it; no section exists to complete the list.
+The order is fixed. A section exists only when a reader task needs it; no section exists to complete the list.
 
 | # | Section | Content | Mode |
 |---|---|---|---|
@@ -42,11 +42,11 @@ Forbidden anywhere in the book: a marketing hero (a claim, slogan or campaign im
 
 ## 3. The section unit
 
-Every section in Elements, Voice and Applications has the same parts, in this order; the two marked optional appear only under their condition:
+Every section in Elements, Voice and Applications has the same parts, in this order:
 
 1. **Title as a task.**
-2. **Mark** (optional; when the book mixes fixed and variable sections): "Rule" (fixed; changes only with a new version) or "Room" (varies within what the section says).
-3. **Why** (optional; when the reason changes what a reader does at the edge of the rule): one sentence. The only explanation allowed in the section.
+2. **Mark:** "Rule" (fixed; changes only with a new version) or "Room" (varies within what the section says).
+3. **Why:** one sentence. The only explanation allowed in the section.
 4. **Rules:** one per sentence, imperative, condition before action; "must" for the non-negotiable, "may" for the permitted. Never "avoid", "try to", "ideally", "whenever possible".
 5. **Values:** a table with the numbers reproduction depends on (hex, CMYK, minimum sizes, margins, weights, file names). Where reproduction does not depend on a number, there is no number.
 6. **Right and wrong:** at least one pair. Visual pairs in `figure` with the caption "Right:" or "Wrong:" and the reason in one sentence; verbal pairs in `blockquote` with the same captions.
@@ -92,7 +92,7 @@ A familiar documentation pattern is accepted when a reader task needs its functi
 
 ## 7. Judging, in this order
 
-1. **Checks.** `scripts/book_checks.py <folder> <contract>` passes or carries a justified exception. It decides package shape only: no scripts or external requests, self-containment, resolvable relative references, alt text, orphan files, print stylesheet, contract and report kept out of the folder, and assistant instructions that state no colour, variable or version the book lacks. It warns on a missing `lang`, on missing assistant instructions, on contract colours the book never states, and in instruction text on flag words, exclamation marks, sentences over twenty words, repeated sentences and pending or filler markers. Every warning is fixed or kept in the report with its reason; a warning nobody answered is a judging failure. It says nothing about transfer or expression.
+1. **Checks.** `scripts/book_checks.py <folder> <contract>` passes or carries a justified exception. It decides package shape only: no scripts or external requests, self-containment, resolvable relative references, alt text, orphan files, print stylesheet, contract and report kept out of the folder, and assistant instructions that state no colour, variable or dotted number the book lacks. It warns on a missing `lang`, on missing assistant instructions, on contract colours the book never states, and in instruction text on flag words, exclamation marks, sentences over twenty words, repeated sentences and markers of data still owed. Every warning is fixed or kept in the report with its reason; a warning nobody answered is a judging failure. It says nothing about transfer or expression.
 2. **Measured delivery.** Measure the render; do not estimate it from a capture. At phone, tablet and desktop widths nothing scrolls sideways. In print no value is truncated, no section starts mid-page and no page is nearly empty.
 3. **Integrity.** Every value is stated once and equals its source; no two rules contradict; every render is the admitted one; every file in the table exists and opens.
 4. **Text.** An isolated reader receives the instruction text by section (`scripts/book_checks.py <folder> --text`) and §2 to §4 of this reference, and returns each sentence that breaks them, each rule stated in two places and each pair of rules that contradict (`judging.md`, §3). Captures do not show prose; this step is not replaced by looking at pages.

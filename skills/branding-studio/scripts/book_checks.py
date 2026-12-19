@@ -6,12 +6,18 @@ Decides only the mechanical part of the package shape: the book is self-containe
 (no scripts, no external requests), every relative reference resolves inside the
 folder, every image carries alt text, no file in the folder is unreachable from the
 book, a print stylesheet exists, and neither the brand contract nor the operator report is served from the folder.
-Warnings only, never failures: a missing <html lang>, and flag words or exclamation marks in instruction text
-(text outside figure/blockquote/code/pre/samp), because presence is decidable and appropriateness is not.
+A text file the book links to (llms.txt, the assistant instructions of agent-handoff.md) is a projection of the
+book: every colour, CSS variable and version number it states must also be stated in the book, and its relative
+links must resolve.
+Warnings only, never failures, because presence is decidable and appropriateness is not: a missing <html lang>,
+a missing llms.txt, and in instruction text (text outside figure/blockquote/code/pre/samp) flag words, exclamation
+marks, sentences over twenty words, sentences repeated across the book and pending or filler markers; with a
+contract given, colours it declares that the book never states.
 It establishes nothing about what the pages teach or how they look.
 
 Usage:
-    python book_checks.py path/to/served-folder
+    python book_checks.py path/to/served-folder [path/to/brand-spec.json]
+    python book_checks.py path/to/served-folder --text    # instruction text by section, for a text judge
 
 Exit 0 = no blocking package failures.
 """
@@ -46,6 +52,90 @@ FLAG_WORDS = {
            "autêntico", "autêntica", "premium", "inspirador", "inspiradora", "atemporal", "icônico", "icônica",
            "vibrante", "respira", "essência", "jornada", "dna", "acreditamos"),
 }
+
+# Elements whose boundary ends a run of instruction text; inline markup inside them does not split a sentence.
+BLOCK_TAGS = {"title", "p", "li", "td", "th", "dt", "dd", "h1", "h2", "h3", "h4", "h5", "h6", "summary", "caption",
+              "label", "div", "section", "article", "header", "footer", "main", "nav", "aside", "tr", "table", "ul",
+              "ol", "dl", "details", "body", "br"}
+HEADING_TAGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
+PROJECTION_SUFFIXES = {".txt", ".md"}
+ASSISTANT_FILE = "llms.txt"
+MAX_SENTENCE_WORDS = 20  # brand-book.md §4
+MIN_REPEAT_WORDS = 6     # shorter repeats are labels and table cells, not rules
+
+SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
+SENTENCE_PUNCTUATION = ".!?…:;"
+HEX_COLOUR = re.compile(r"#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6})(?![0-9A-Fa-f])")
+CSS_VARIABLE = re.compile(r"(?<![\w-])--[A-Za-z][\w-]*")
+VERSION = re.compile(r"(?<!\d)(?<!\d\.)\d{1,3}\.\d{1,3}\.\d{1,3}(?!\.?\d)")
+MD_LINK = re.compile(r"\]\(\s*<?([^)\s>]+)")
+# Markers of data still owed. The upper-case ones are matched as written ("todo" is a Portuguese word).
+FILLER_EXACT = ("TODO", "TBD", "FIXME")
+FILLER_PHRASES = ("lorem ipsum", "a definir", "a confirmar", "to be defined", "to be confirmed")
+
+
+def _exact_values(text: str) -> set[str]:
+    """The values a projection must share with the book: colours, CSS variables, version numbers."""
+    return ({m.upper() for m in HEX_COLOUR.findall(text)} | set(CSS_VARIABLE.findall(text))
+            | set(VERSION.findall(text)))
+
+
+def _sentences(blocks: list[tuple[str, str]]) -> list[str]:
+    return [s for kind, text in blocks if kind == "text" for s in SENTENCE_END.split(text) if s]
+
+
+def _words(sentence: str) -> list[str]:
+    return [t for t in sentence.split() if re.search(r"\w", t)]
+
+
+def _long_sentences(sentences: list[str]) -> list[str]:
+    found = []
+    for sentence in sentences:
+        words = _words(sentence)
+        if len(words) > MAX_SENTENCE_WORDS:
+            found.append(f"{' '.join(words[:8])}… ({len(words)} words)")
+    return found
+
+
+def _repeated_sentences(sentences: list[str]) -> list[str]:
+    counts: dict[str, int] = {}
+    for sentence in sentences:
+        if len(_words(sentence)) >= MIN_REPEAT_WORDS:
+            key = sentence.lower().strip(" .!?…:;")
+            counts[key] = counts.get(key, 0) + 1
+    return [f"{key} (×{count})" for key, count in counts.items() if count > 1]
+
+
+def _filler_markers(text: str) -> list[str]:
+    lowered = text.lower()
+    found = []
+    for marker in FILLER_EXACT:
+        count = len(re.findall(r"(?<!\w)" + marker + r"(?!\w)", text))
+        if count:
+            found.append(f"{marker}×{count}")
+    for marker in FILLER_PHRASES:
+        count = len(re.findall(r"(?<!\w)" + re.escape(marker) + r"(?!\w)", lowered))
+        if count:
+            found.append(f"{marker}×{count}")
+    return found
+
+
+def _contract_colours(contract: Path) -> set[str]:
+    found: set[str] = set()
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            value = node.get("$value")
+            if isinstance(value, str) and HEX_COLOUR.fullmatch(value.strip()):
+                found.add(value.strip().upper())
+            for child in node.values():
+                walk(child)
+        elif isinstance(node, list):
+            for child in node:
+                walk(child)
+
+    walk(json.loads(contract.read_text(encoding="utf-8")))
+    return found
 
 
 def _flag_words(text: str, lang: str) -> list[str]:
@@ -88,7 +178,9 @@ class _BookParser(HTMLParser):
         self.images_empty_alt = 0
         self.images = 0
         self.lang = ""
-        self.instruction_text: list[str] = []
+        self.blocks: list[tuple[str, str]] = []  # ("heading" | "text", instruction text of one block)
+        self._buffer: list[str] = []
+        self._boundary = False  # a tag was crossed since the last text
         self._in_style = False
         self._skip_depth = 0  # inside figure/blockquote/code/pre/samp/script/style
 
@@ -115,9 +207,22 @@ class _BookParser(HTMLParser):
                     if token:
                         self.refs.append(("srcset", token[0], tag))
 
+    def _flush(self, kind: str = "text") -> None:
+        text = " ".join("".join(self._buffer).split())
+        self._buffer = []
+        if text:
+            self.blocks.append((kind, text))
+
+    def close(self):
+        super().close()
+        self._flush()
+
     def handle_starttag(self, tag, attrs):
         tag = tag.lower()
         self._tag(tag, attrs)
+        self._boundary = True
+        if tag in BLOCK_TAGS:
+            self._flush()
         if tag == "style":
             self._in_style = True
         if tag in EXAMPLE_TAGS:
@@ -125,9 +230,14 @@ class _BookParser(HTMLParser):
 
     def handle_startendtag(self, tag, attrs):
         self._tag(tag.lower(), attrs)
+        if tag.lower() in BLOCK_TAGS:
+            self._flush()
 
     def handle_endtag(self, tag):
         tag = tag.lower()
+        self._boundary = True
+        if tag in BLOCK_TAGS:
+            self._flush("heading" if tag in HEADING_TAGS else "text")
         if tag == "style":
             self._in_style = False
         if tag in EXAMPLE_TAGS and self._skip_depth:
@@ -136,15 +246,41 @@ class _BookParser(HTMLParser):
     def handle_data(self, data):
         if self._in_style:
             self.css.append(data)
-        elif not self._skip_depth and data.strip():
-            self.instruction_text.append(data)
+        elif not self._skip_depth and data:
+            # Inline elements laid out as blocks (a numbered label, a stacked span) carry no whitespace between
+            # them; without this, "vez.</span>No" reads as one word and two sentences read as one.
+            last = self._buffer[-1][-1:] if self._buffer else ""
+            if self._boundary and data[0].isalnum() and (last.isalnum() or last in SENTENCE_PUNCTUATION) and last:
+                self._buffer.append(" ")
+            self._boundary = False
+            self._buffer.append(data)
 
 
 def _css_refs(text: str) -> list[str]:
     return [m.group(2) for m in CSS_URL.finditer(text)] + CSS_IMPORT.findall(text)
 
 
-def inspect_folder(folder: str | Path) -> dict:
+def _root_books(root: Path) -> list[Path]:
+    return sorted(p for p in root.iterdir() if p.is_file() and p.suffix.lower() in {".html", ".htm"})
+
+
+def _blocks(book: Path) -> tuple[_BookParser, list[tuple[str, str]]]:
+    parser = _BookParser()
+    parser.feed(book.read_text(encoding="utf-8", errors="replace"))
+    parser.close()
+    return parser, parser.blocks
+
+
+def instruction_text(folder: str | Path) -> str:
+    """The book's instruction text, one block per line under its heading: what a text judge reads (judging.md)."""
+    lines: list[str] = []
+    for book in _root_books(Path(folder).resolve()):
+        for kind, text in _blocks(book)[1]:
+            lines.append(f"\n## {text}\n" if kind == "heading" else text)
+    return "\n".join(lines).strip() + "\n"
+
+
+def inspect_folder(folder: str | Path, contract: str | Path | None = None) -> dict:
     root = Path(folder).resolve()
     failures: list[str] = []
     warnings: list[str] = []
@@ -155,7 +291,7 @@ def inspect_folder(folder: str | Path) -> dict:
                 "warnings": [], "passed": [], "counts": {}}
 
     files = sorted(p for p in root.rglob("*") if p.is_file())
-    books = sorted(p for p in root.iterdir() if p.is_file() and p.suffix.lower() in {".html", ".htm"})
+    books = _root_books(root)
     if not books:
         failures.append("no HTML book at the folder root")
 
@@ -193,11 +329,13 @@ def inspect_folder(folder: str | Path) -> dict:
             broken.append(f"{source.relative_to(root)} -> {ref}")
             return
         reached.add(target)
-        if target not in seen and target.suffix.lower() in {".html", ".htm", ".css", ".svg"}:
+        if target not in seen and target.suffix.lower() in {".html", ".htm", ".css", ".svg"} | PROJECTION_SUFFIXES:
             queue.append(target)
 
     lang = ""
-    instruction_chunks: list[str] = []
+    blocks: list[tuple[str, str]] = []
+    stated: list[str] = []                     # source of the book and its stylesheets
+    projections: list[tuple[Path, str]] = []   # text files the book links to
 
     while queue:
         source = queue.pop()
@@ -207,8 +345,8 @@ def inspect_folder(folder: str | Path) -> dict:
         text = source.read_text(encoding="utf-8", errors="replace")
         suffix = source.suffix.lower()
         if suffix in {".html", ".htm"}:
-            parser = _BookParser()
-            parser.feed(text)
+            stated.append(text)
+            parser, source_blocks = _blocks(source)
             scripts += parser.scripts
             images += parser.images
             missing_alt += parser.images_missing_alt
@@ -217,13 +355,18 @@ def inspect_folder(folder: str | Path) -> dict:
             print_css = print_css or bool(PRINT_MEDIA.search(css_text))
             if source in books:
                 lang = lang or parser.lang
-                instruction_chunks.extend(parser.instruction_text)
+                blocks.extend(source_blocks)
             for ref in _css_refs(css_text):
                 resolve(ref, source, "css")
             for attr, value, tag in parser.refs:
                 kind = "link" if tag == "a" and attr == "href" else "asset"
                 resolve(value, source, kind)
+        elif suffix in PROJECTION_SUFFIXES:
+            projections.append((source, text))
+            for ref in MD_LINK.findall(text):
+                resolve(ref, source, "link")
         elif suffix == ".css":
+            stated.append(text)
             print_css = print_css or bool(PRINT_MEDIA.search(text))
             for ref in _css_refs(text):
                 resolve(ref, source, "css")
@@ -291,7 +434,7 @@ def inspect_folder(folder: str | Path) -> dict:
             passed.append(f"book declares lang={lang}")
         else:
             warnings.append("book has no <html lang>; readers and screen readers need it")
-        instruction = " ".join(instruction_chunks)
+        instruction = " ".join(text for _, text in blocks)
         flagged = _flag_words(instruction, lang)
         if flagged:
             warnings.append(
@@ -299,6 +442,44 @@ def inspect_folder(folder: str | Path) -> dict:
         exclamations = instruction.count("!")
         if exclamations:
             warnings.append(f"{exclamations} exclamation mark(s) in instruction text (brand-book.md §4)")
+        sentences = _sentences(blocks)
+        long_ones = _long_sentences(sentences)
+        if long_ones:
+            warnings.append(f"{len(long_ones)} instruction sentence(s) over {MAX_SENTENCE_WORDS} words "
+                            f"(brand-book.md §4): {long_ones[:5]}")
+        repeated = _repeated_sentences(sentences)
+        if repeated:
+            warnings.append(f"instruction sentences repeated across the book ({len(repeated)}; "
+                            f"brand-book.md §2, one home per rule): {repeated[:5]}")
+        filler = _filler_markers(" ".join([instruction] + [text for _, text in projections]))
+        if filler:
+            warnings.append(f"pending or filler markers in the served folder (resolve them or name them in the "
+                            f"report): {filler}")
+
+        book_values = _exact_values("\n".join(stated))
+        foreign = []
+        for path, text in projections:
+            missing = sorted(_exact_values(text) - book_values)
+            if missing:
+                foreign.append(f"{path.relative_to(root)}: {missing[:10]}")
+        if foreign:
+            failures.append(f"assistant instructions state values the book does not state (agent-handoff.md; "
+                            f"fix the book first): {foreign}")
+        elif projections:
+            passed.append("assistant instructions state no colour, variable or version the book lacks")
+        if not (root / ASSISTANT_FILE).is_file():
+            warnings.append(f"no assistant instructions ({ASSISTANT_FILE}) beside the book (agent-handoff.md)")
+
+        if contract is not None:
+            try:
+                unstated = sorted(_contract_colours(Path(contract)) - book_values)
+            except (OSError, json.JSONDecodeError) as error:
+                failures.append(f"contract not readable: {error}")
+            else:
+                if unstated:
+                    warnings.append(f"contract colours the book never states ({len(unstated)}): {unstated[:10]}")
+                else:
+                    passed.append("every contract colour is stated in the book")
 
     orphans = sorted(
         str(p.relative_to(root)) for p in files
@@ -327,10 +508,13 @@ def inspect_folder(folder: str | Path) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2:
+    if len(argv) not in (2, 3):
         print(__doc__.strip())
         return 2
-    report = inspect_folder(argv[1])
+    if argv[2:] == ["--text"]:
+        print(instruction_text(argv[1]), end="")
+        return 0
+    report = inspect_folder(argv[1], *argv[2:])
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if report["verdict"] == "PACKAGE_VALID" else 1
 

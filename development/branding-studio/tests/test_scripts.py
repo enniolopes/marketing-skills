@@ -213,6 +213,120 @@ class BrandingStudioScriptTests(unittest.TestCase):
             self.assertIn(expected, joined)
         self.assertTrue(any("empty alt" in w for w in report["warnings"]))
 
+    def test_long_instruction_sentence_warns(self):
+        long_rule = "Use " + " ".join(f"palavra{i}" for i in range(24)) + "."
+        extra = f"<h2>Usar o logo</h2><p>Deixe 24 px de margem. {long_rule}</p><blockquote>{long_rule}</blockquote>"
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp), extra=extra)
+            report = book_checks.inspect_folder(tmp)
+        self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
+        found = [w for w in report["warnings"] if "over 20 words" in w]
+        self.assertEqual(len(found), 1, report["warnings"])
+        self.assertIn("1 instruction sentence", found[0])
+
+    def test_sentence_split_across_inline_tags_is_one_sentence(self):
+        extra = "<p>Use <strong>sempre</strong> o arquivo <code>marca.svg</code> no topo.</p>"
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp), extra=extra)
+            text = book_checks.instruction_text(tmp)
+        self.assertIn("Use sempre o arquivo no topo.", text)
+
+    def test_stacked_inline_elements_do_not_glue_sentences(self):
+        extra = "<p><span>01</span><span>Use o logo uma vez.</span><span>Deixe a margem</span>, sempre.</p>"
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp), extra=extra)
+            text = book_checks.instruction_text(tmp)
+        self.assertIn("01 Use o logo uma vez. Deixe a margem, sempre.", text)
+
+    def test_repeated_rule_warns_once_per_rule(self):
+        rule = "Deixe sempre uma margem de 24 px em volta do logo."
+        extra = f"<h2>Usar o logo</h2><p>{rule}</p><h2>Montar um cartaz</h2><ul><li>{rule}</li></ul><blockquote>{rule}</blockquote>"
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp), extra=extra)
+            report = book_checks.inspect_folder(tmp)
+        self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
+        found = [w for w in report["warnings"] if "repeated" in w]
+        self.assertEqual(len(found), 1, report["warnings"])
+        self.assertIn("margem de 24 px", found[0])
+
+    def test_filler_marker_warns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp), extra="<p>Telefone: a definir. Lorem ipsum dolor.</p>")
+            report = book_checks.inspect_folder(tmp)
+        self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
+        found = [w for w in report["warnings"] if "pending or filler" in w]
+        self.assertEqual(len(found), 1, report["warnings"])
+        self.assertIn("a definir", found[0])
+        self.assertIn("lorem ipsum", found[0])
+
+    def test_instruction_text_is_extracted_by_section(self):
+        extra = ("<h2>Usar o logo</h2><p>Use o arquivo marca.svg.</p>"
+                 "<figure><figcaption>Errado: logo esticado</figcaption></figure>"
+                 "<h2>Escolher as cores</h2><ul><li>Use verde no fundo.</li></ul>")
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp), extra=extra)
+            text = book_checks.instruction_text(tmp)
+        logo, cores = text.index("## Usar o logo"), text.index("## Escolher as cores")
+        self.assertLess(logo, text.index("Use o arquivo marca.svg."))
+        self.assertLess(text.index("Use o arquivo marca.svg."), cores)
+        self.assertLess(cores, text.index("Use verde no fundo."))
+        self.assertNotIn("esticado", text)
+
+    def test_missing_assistant_instructions_warns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp))
+            report = book_checks.inspect_folder(tmp)
+        self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
+        self.assertTrue(any("no assistant instructions" in w for w in report["warnings"]), report["warnings"])
+
+    def _package_with_assistant_file(self, tmp, llms):
+        book = ('<link rel="describedby" href="llms.txt"><style>:root { --cor-fundo: #1F6E43; }</style>'
+                "<p>Versão 2.1.0. Use Verde Rede #1f6e43 no fundo.</p>")
+        write_package(Path(tmp), extra=book)
+        (Path(tmp) / "llms.txt").write_text(llms)
+        return book_checks.inspect_folder(tmp)
+
+    def test_assistant_instructions_that_project_the_book_pass(self):
+        llms = ("# Marca\n\n> Versão 2.1.0\n\nFundo: `--cor-fundo` #1F6E43.\n\n"
+                "## Arquivos\n\n- [Marca](logo/marca.svg): símbolo\n- [Licença](https://example.org/licenca)\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self._package_with_assistant_file(tmp, llms)
+        self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
+        self.assertTrue(any("assistant instructions" in p for p in report["passed"]), report["passed"])
+        self.assertFalse(any("no assistant instructions" in w for w in report["warnings"]))
+
+    def test_assistant_instructions_with_values_the_book_lacks_fail(self):
+        llms = "# Marca\n\n> Versão 2.2.0\n\nBotão: `--cor-botao` #B3303C sobre #1F6E43.\n\n- [Selo](logo/selo.svg)\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self._package_with_assistant_file(tmp, llms)
+        self.assertEqual(report["verdict"], "PACKAGE_INVALID")
+        joined = "\n".join(report["failures"])
+        self.assertIn("the book does not state", joined)
+        for value in ("#B3303C", "--cor-botao", "2.2.0"):
+            self.assertIn(value, joined)
+        self.assertNotIn("#1F6E43", joined)
+        self.assertIn("logo/selo.svg", joined)
+
+    def test_contract_colours_the_book_never_states_warn(self):
+        spec = {"meta": {"schema_version": 5}, "visual": {"tokens": {"color": {
+            "green": {"$type": "color", "$value": "#1F6E43", "name": "Verde Rede"},
+            "red": {"$type": "color", "$value": "#B3303C", "name": "Vermelho"}}}}}
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
+            write_package(Path(tmp), extra="<p>Use Verde Rede #1F6E43.</p>")
+            contract = Path(outside) / "brand-spec.json"
+            contract.write_text(json.dumps(spec))
+            report = book_checks.inspect_folder(tmp, contract)
+        self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
+        found = [w for w in report["warnings"] if "contract colours" in w]
+        self.assertEqual(len(found), 1, report["warnings"])
+        self.assertIn("#B3303C", found[0])
+        self.assertNotIn("#1F6E43", found[0])
+
+    def test_report_template_ships_with_the_runtime(self):
+        template = (ROOT / "templates" / "brand-report.template.md").read_text()
+        for heading in ("## Stages", "## Direction criteria", "## Pending", "## Touchpoints", "## Who judged"):
+            self.assertIn(heading, template)
+
     def test_missing_print_stylesheet_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             write_package(Path(tmp))

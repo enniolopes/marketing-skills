@@ -22,6 +22,8 @@ The artifact accomplishes its job; expression comes from the grammar rather than
 
 A one-off defect is fixed in the artifact. A recurring ambiguity or a failure repeated across legitimate touchpoints becomes an EVOLVE candidate; do not mutate the contract because one execution is weak, and do not keep patching artifacts when repeated exceptions expose a system cause.
 
+When the work needed a value, a state or a file the brand book does not give, the gap is repaired in the book and projected to its assistant instructions (`agent-handoff.md`), not only solved in the artifact: the next person or assistant applying the brand meets the same gap.
+
 ## Delivery
 
 The requested artifact, seen in context. Rationale only where it improves future judgment, verification performed and any proposed system change go to the operator, separate from the artifact.

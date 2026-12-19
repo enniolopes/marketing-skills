@@ -10,6 +10,8 @@ Prefer native/structured source (design files, SVG, HTML/CSS, documents, code) f
 
 When the target is a served package (a brand book and its assets), the package shape in `brand-book.md` is in scope: run `scripts/book_checks.py` for the decidable properties, then judge the pages as their readers and against the force mechanisms in `identity-craft.md`. A folder whose counts all reconcile can still fail as a brand book.
 
+A package audit covers every lens of `brand-book.md` §7 in one pass, and the report names any lens it skipped: checks, measured delivery on screens and in print, integrity and contradictions between rules, text, interaction (navigation, links, disclosure, focus), transfer, assistant instructions, and the derivatives that restate the book (tokens, templates, downloadable files). An audit that waits for the owner to name the next lens has not audited.
+
 ## 2. Keep findings distinguishable by the evidence that produced them
 
 Exact/source findings, professional judgment, contextual artifact evidence and external reality are separate classes (`SKILL.md`, evidence table). Judgment follows `judging.md`: criteria before candidates, pairwise and blind, no scores; a rubric can structure comparison, it does not convert taste or causal uncertainty into measurement.

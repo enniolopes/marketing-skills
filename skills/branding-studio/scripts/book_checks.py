@@ -7,14 +7,15 @@ Decides only the mechanical part of the package shape: the book is self-containe
 folder, every image carries alt text, no file in the folder is unreachable from the
 book, a print stylesheet exists, and neither the brand contract nor the operator report is served from the folder.
 A linked text file named llms*.txt or llms*.md (the assistant instructions of agent-handoff.md) is a projection of
-the book. Link targets, bare addresses and comments set aside, every six- or eight-digit hex colour, every CSS
-variable (a code span holding only the name, a declaration in a code block, or var()) and every three-part number
-such as a version x.y.z that it states must also appear in the source of the book or its stylesheets, and its
-relative links must resolve. Other notations (rgb(), three-digit hex, two-part versions) are not compared.
+the book. Markdown link targets, addresses with a scheme and comments set aside, every six- or eight-digit hex
+colour, every CSS variable (a code span holding only the name, a declaration in a fenced block, or var()) and
+every three-part number such as a version x.y.z that it states must also appear in the source of the book or its
+stylesheets, and its relative Markdown links must resolve. Other notations (rgb(), three-digit hex, two-part
+versions, HTML inside the file) are not compared. A contract path that cannot be read is a failure.
 Warnings only, never failures, because presence is decidable and appropriateness is not: a missing <html lang>,
 an empty alt, a missing llms.txt, and in instruction text (text outside figure/blockquote/code/pre/samp) flag words, exclamation
-marks, sentences over twenty words, sentences repeated across the book and markers of data still owed; with a
-contract given, colours it declares that the book never states.
+marks, sentences over twenty words, sentences repeated across the book and markers of data still owed (these
+also in the assistant file); with a contract given, colours it declares that the book never states.
 It establishes nothing about what the pages teach or how they look.
 
 Usage:
@@ -80,13 +81,13 @@ CSS_VAR_USE = re.compile(r"var\(\s*(--[A-Za-z][\w-]*)")
 CSS_VAR_DECLARED = re.compile(r"(?<![\w-])(--[A-Za-z][\w-]*)\s*:")
 CSS_VAR_ALONE = re.compile(r"--[A-Za-z][\w-]*")
 # Three dotted groups: a version, and equally a date or a figure; any of them absent from the book is a divergence.
-DOTTED_NUMBER = re.compile(r"(?<![\d.,])\d{1,3}\.\d{1,3}\.\d{1,3}(?![.,]?\d)")
+DOTTED_NUMBER = re.compile(r"(?<![\d.,])\d+\.\d+\.\d+(?![.,]?\d)")
 MD_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
-MD_CODE = re.compile(r"```.*?```|`[^`\n]+`", re.DOTALL)
+MD_CODE = re.compile(r"```.*?(?:```|\Z)|`[^`\n]+`", re.DOTALL)
 # An inline link target (one level of parentheses allowed) or a reference definition alone on its line.
 MD_LINK = re.compile(
     r"\]\(\s*(?:<([^>\n]+)>|([^()\s]*(?:\([^()\s]*\)[^()\s]*)*))[^)\n]*\)"
-    r"|^\s{0,3}\[(?!\^)[^\]\n]+\]:\s*(?:<([^>\n]+)>|(\S+))\s*$", re.MULTILINE)
+    r"|^\s{0,3}\[(?!\^)[^\]\n]+\]:\s*(?:<([^>\n]+)>|(\S+))(?:\s+[\"'(][^\n]*)?\s*$", re.MULTILINE)
 MD_ADDRESS = re.compile(r"<[A-Za-z][A-Za-z0-9+.-]*:[^>\s]*>|(?:https?:)?//\S+|&#?\w+;")
 # Markers of data still owed. The upper-case ones are matched as written ("todo" is a Portuguese word).
 # In running text only the unambiguous ones count; "a definir" is ordinary Portuguese unless it is bracketed.
@@ -108,9 +109,8 @@ def _read_projection(text: str) -> tuple[set[str], list[str]]:
 
     A link target, a bare address and a comment state nothing; a command in a code span is not a variable.
     So links are read outside code, and a variable counts only as a whole code span, a declaration or var()."""
-    text = MD_COMMENT.sub(" ", text)
     code = [c.strip("`").strip() for c in MD_CODE.findall(text)]
-    outside = MD_CODE.sub(" ", text)
+    outside = MD_COMMENT.sub(" ", MD_CODE.sub(" ", text))
     links = [next((g for g in groups if g), "") for groups in MD_LINK.findall(outside)]
     stated = MD_ADDRESS.sub(" ", MD_LINK.sub("] ", "\n".join([outside] + code)))
     variables = set(CSS_VAR_USE.findall(stated))
@@ -383,11 +383,16 @@ def inspect_folder(folder: str | Path, contract: str | Path | None = None) -> di
             absolute.append(f"{source.relative_to(root)} -> {ref}")
             return
         path_part = unquote(urlsplit(ref).path)
-        target = (source.parent / path_part).resolve()
+        try:
+            target = (source.parent / path_part).resolve()
+            exists = target.is_file()
+        except (OSError, ValueError):  # a name no file system accepts
+            broken.append(f"{source.relative_to(root)} -> {ref[:80]}")
+            return
         if root not in target.parents and target != root:
             broken.append(f"{source.relative_to(root)} -> {ref} (outside folder)")
             return
-        if not target.is_file():
+        if not exists:
             broken.append(f"{source.relative_to(root)} -> {ref}")
             return
         reached.add(target)

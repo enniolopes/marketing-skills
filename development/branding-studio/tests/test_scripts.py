@@ -344,6 +344,24 @@ class BrandingStudioScriptTests(unittest.TestCase):
                 report = self._package_with_assistant_file(tmp, f"# Marca\n\n{line}\n")
             self.assertIn("#B3303C", "\n".join(report["failures"]), line)
 
+    def test_projection_edge_forms_are_read(self):
+        cases = {
+            "Versão 2026.12.1": "2026.12.1",
+            '[Selo][s]\n\n[s]: logo/selo.svg "Selo"': "logo/selo.svg",
+            "```css\n:root { --cor-nova: red; }\n": "--cor-nova",
+            "Abra com `<!--` no HTML. Use #B3303C. Feche com `-->`.": "#B3303C",
+        }
+        for body, expected in cases.items():
+            with tempfile.TemporaryDirectory() as tmp:
+                report = self._package_with_assistant_file(tmp, f"# Marca\n\n{body}\n")
+            self.assertIn(expected, "\n".join(report["failures"]), body)
+
+    def test_unusable_link_targets_are_unresolved_not_a_crash(self):
+        llms = "# Marca\n\n- [a](x%00.svg)\n- [b](" + "x" * 300 + ")\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self._package_with_assistant_file(tmp, llms)
+        self.assertIn("unresolved references (2)", "\n".join(report["failures"]))
+
     def test_projection_reads_variables_in_css_fences(self):
         llms = "# Marca\n\n```css\n:root { --cor-fundo: #1F6E43; --cor-nova: #1F6E43; }\n```\n"
         with tempfile.TemporaryDirectory() as tmp:

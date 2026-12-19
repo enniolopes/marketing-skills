@@ -6,7 +6,7 @@ Load this reference when a brand book is produced, delivered or audited. The boo
 
 Every rule, value and file name in the file is in the book. The file has no rule of its own, and rule wording is copied from the book, not paraphrased. A gap found while writing or testing the file is repaired in the book first and projected afterwards; when the repair is a new rule, it is a brand decision and follows the same authority as any other (`client-loop.md`).
 
-`scripts/book_checks.py` fails the package when the file states a hex colour, a CSS variable or a three-part version number that the book does not, or links to a file that does not exist. Write each variable alone in a code span and each colour as six-digit hex; the check compares those notations and no other. It cannot decide the rest; §4 does.
+`scripts/book_checks.py` fails the package when the file states a hex colour, a CSS variable or a three-part version number that the book does not, or links to a file that does not exist. Write each variable alone in a code span and each colour as six-digit hex: the check does not compare `rgb()`, three-digit hex or two-part versions. It cannot decide the rest; §4 does.
 
 ## 2. Content, in this order
 

@@ -6,7 +6,7 @@ Load this reference when a brand book is produced, delivered or audited. The boo
 
 Every rule, value and file name in the file is in the book. The file has no rule of its own, and rule wording is copied from the book, not paraphrased. A gap found while writing or testing the file is repaired in the book first and projected afterwards; when the repair is a new rule, it is a brand decision and follows the same authority as any other (`client-loop.md`).
 
-`scripts/book_checks.py` fails the package when the file states a colour, a CSS variable or a dotted number such as a version that the book does not, or links to a file that does not exist. Write variables in code spans; the check reads them there. It cannot decide the rest; §4 does.
+`scripts/book_checks.py` fails the package when the file states a hex colour, a CSS variable or a three-part version number that the book does not, or links to a file that does not exist. Write each variable alone in a code span and each colour as six-digit hex; the check compares those notations and no other. It cannot decide the rest; §4 does.
 
 ## 2. Content, in this order
 
@@ -33,8 +33,8 @@ It is one file handed over in three ways. Do not promise the owner that assistan
 
 A file that reads well proves nothing; what it makes an assistant produce does.
 
-1. Give an isolated reader (`judging.md`, §4) only the file and the files it links to: no book, no project, no web.
-2. Have it execute the assistant reader's tasks from `book.readers`. Between them the tasks cover a piece that carries the logo, a piece of text only and, when the brand lives on screens, a piece in code.
+1. Give an isolated reader (`judging.md`, §4) only the file and the downloadable files it links to: not the book, not the project, no web.
+2. Have it execute the assistant reader's tasks from `book.readers`; when the contract names no assistant reader, add one first (`brand-book.md`, §1). Between them the tasks cover a piece that carries the logo, a piece of text only and, when the brand lives on screens, a piece in code.
 3. Check each piece against the book, not against the file, and classify each deviation:
    - the book has it and the file does not: project it;
    - the book does not have it: repair the book first (§1), then project;

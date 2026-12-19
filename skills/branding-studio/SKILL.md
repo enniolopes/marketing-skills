@@ -239,7 +239,7 @@ Deterministic tools establish only the exact properties code can decide:
 - `scripts/validate_structure.py spec.json` — schema/types/enums/references and other machine-checkable constraints;
 - `scripts/color_tools.py ...` — exact color/contrast calculations for any text role on any background it appears on, in the brand and in the brand book itself;
 - `scripts/asset_checks.py logo.svg` — deterministic SVG production checks;
-- `scripts/book_checks.py <served-folder> [contract]` — the decidable properties of a served brand-book package: self-containment, resolvable relative references, alt text, orphan files, print stylesheet, no contract or operator report inside the folder, assistant instructions that state no value the book lacks; warnings on the decidable signs of weak instruction text; `--text` extracts that text by section for a text judge.
+- `scripts/book_checks.py <served-folder> [contract]` — the decidable properties of a served brand-book package: self-containment, resolvable relative references, alt text, orphan files, print stylesheet, no contract or operator report inside the folder, assistant instructions that state no hex colour, CSS variable or version the book lacks; warnings on the decidable signs of weak instruction text; `--text` extracts that text by section for a text judge.
 
 What earns a master the label `final` is owned by `references/visual-artifact-production.md`.
 

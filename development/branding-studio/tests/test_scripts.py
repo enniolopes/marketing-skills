@@ -233,11 +233,15 @@ class BrandingStudioScriptTests(unittest.TestCase):
 
     def test_phrasing_elements_never_split_a_word_or_a_sentence(self):
         extra = ("<p><strong>Uma vez.</strong>Abra marca.<b>svg</b> da Mega<b>Rede</b> com CO<sub>2</sub>.</p>"
+                 "<p>Exporte em logo.<b>SVG</b> e re<ins>design</ins>.</p>"
+                 "<p><span>Use a marca.</span><span>(Sempre.)</span></p>"
                  "<h2>Guia<br>da marca</h2>")
         with tempfile.TemporaryDirectory() as tmp:
             write_package(Path(tmp), extra=extra)
             text = book_checks.instruction_text(tmp)
         self.assertIn("Uma vez. Abra marca.svg da MegaRede com CO2.", text)
+        self.assertIn("Exporte em logo.SVG e redesign.", text)
+        self.assertIn("Use a marca. (Sempre.)", text)
         self.assertIn("## Guia da marca", text)
 
     def test_stacked_inline_elements_do_not_glue_sentences(self):
@@ -324,6 +328,37 @@ class BrandingStudioScriptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             report = self._package_with_assistant_file(tmp, llms)
         self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
+
+    def test_projection_ignores_link_targets_commands_and_footnotes(self):
+        llms = ("# Marca\n\nRode `npm install --save-dev`. Nota[^1].\n\n- [Topo](#facade)\n"
+                "- [Busca](https://e.org/g?#abcdef)\n- [Wiki](https://e.org/wiki/Foo_(bar)#decade)\n"
+                "- [Modelo](https://[seu-dominio]/marca)\n- Exemplo: `![Marca](caminho/arquivo.svg)`\n\n"
+                "[^1]: Nota de rodapé.\n[Nota]: use sempre a marca.\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self._package_with_assistant_file(tmp, llms)
+        self.assertEqual(report["verdict"], "PACKAGE_VALID", report["failures"])
+
+    def test_projection_sees_colours_next_to_punctuation(self):
+        for line in ("Cores: #1F6E43/#B3303C", "Gradiente #1F6E43-#B3303C", "_#B3303C_", "cor.#B3303C"):
+            with tempfile.TemporaryDirectory() as tmp:
+                report = self._package_with_assistant_file(tmp, f"# Marca\n\n{line}\n")
+            self.assertIn("#B3303C", "\n".join(report["failures"]), line)
+
+    def test_projection_reads_variables_in_css_fences(self):
+        llms = "# Marca\n\n```css\n:root { --cor-fundo: #1F6E43; --cor-nova: #1F6E43; }\n```\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self._package_with_assistant_file(tmp, llms)
+        joined = "\n".join(report["failures"])
+        self.assertIn("--cor-nova", joined)
+        self.assertNotIn("--cor-fundo", joined)
+
+    def test_unclosed_style_at_end_of_file_is_read_as_before(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_package(Path(tmp))
+            html = (Path(tmp) / "index.html").read_text().replace("@media print", "@media screen")
+            (Path(tmp) / "index.html").write_text(html + "<style>@media print{}")
+            report = book_checks.inspect_folder(tmp)
+        self.assertTrue(any("print stylesheet" in f for f in report["failures"]))
 
     def test_projection_reference_links_and_dotted_numbers_are_checked(self):
         llms = "# Marca\n\nPublicado em 19.12.26. Use `var(--cor-outra)`.\n\n[Selo][s]\n\n[s]: logo/selo.svg\n"

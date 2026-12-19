@@ -7,10 +7,12 @@ Decides only the mechanical part of the package shape: the book is self-containe
 folder, every image carries alt text, no file in the folder is unreachable from the
 book, a print stylesheet exists, and neither the brand contract nor the operator report is served from the folder.
 A linked text file named llms*.txt or llms*.md (the assistant instructions of agent-handoff.md) is a projection of
-the book: every colour, CSS variable (in a code span or var()) and dotted number such as a version that it states
-must also be stated in the source of the book or its stylesheets, and its relative links must resolve.
+the book. Link targets, bare addresses and comments set aside, every six- or eight-digit hex colour, every CSS
+variable (a code span holding only the name, a declaration in a code block, or var()) and every three-part number
+such as a version x.y.z that it states must also appear in the source of the book or its stylesheets, and its
+relative links must resolve. Other notations (rgb(), three-digit hex, two-part versions) are not compared.
 Warnings only, never failures, because presence is decidable and appropriateness is not: a missing <html lang>,
-a missing llms.txt, and in instruction text (text outside figure/blockquote/code/pre/samp) flag words, exclamation
+an empty alt, a missing llms.txt, and in instruction text (text outside figure/blockquote/code/pre/samp) flag words, exclamation
 marks, sentences over twenty words, sentences repeated across the book and markers of data still owed; with a
 contract given, colours it declares that the book never states.
 It establishes nothing about what the pages teach or how they look.
@@ -59,7 +61,10 @@ BLOCK_TAGS = {"title", "p", "li", "td", "th", "dt", "dd", "h1", "h2", "h3", "h4"
               "ol", "dl", "details", "body"}
 # Phrasing elements that sit inside a word or a sentence; crossing one never implies a space.
 TIGHT_TAGS = {"b", "strong", "i", "em", "u", "s", "sub", "sup", "small", "mark", "abbr", "code", "kbd", "samp",
-              "var", "wbr", "q", "cite"}
+              "var", "wbr", "q", "cite", "ins", "del", "dfn", "bdi", "bdo", "time", "data", "ruby", "rt", "font",
+              "tt", "big", "strike", "nobr"}
+NO_SPACE_BEFORE = ".,;:!?)]}”’»%"
+NO_SPACE_AFTER = "([{“‘«"
 HEADING_TAGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 TEXT_SUFFIXES = {".txt", ".md"}
 ASSISTANT_FILE = "llms.txt"
@@ -69,13 +74,20 @@ MIN_REPEAT_WORDS = 6     # shorter repeats are labels and table cells, not rules
 
 SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
 # A colour stands alone: "#decadent" is a word and "page.html#facade" is an anchor.
-HEX_COLOUR = re.compile(r"(?<![\w/.#-])#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6})(?![\w-])")
+HEX_COLOUR = re.compile(r"(?<![0-9A-Za-z&#])#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6})(?![0-9A-Za-z])")
 CSS_VARIABLE = re.compile(r"(?<![\w-])--[A-Za-z][\w-]*")
 CSS_VAR_USE = re.compile(r"var\(\s*(--[A-Za-z][\w-]*)")
-MD_CODE = re.compile(r"```.*?```|`[^`\n]+`", re.DOTALL)
+CSS_VAR_DECLARED = re.compile(r"(?<![\w-])(--[A-Za-z][\w-]*)\s*:")
+CSS_VAR_ALONE = re.compile(r"--[A-Za-z][\w-]*")
 # Three dotted groups: a version, and equally a date or a figure; any of them absent from the book is a divergence.
 DOTTED_NUMBER = re.compile(r"(?<![\d.,])\d{1,3}\.\d{1,3}\.\d{1,3}(?![.,]?\d)")
-MD_LINK = re.compile(r"\]\(\s*(?:<([^>\n]+)>|([^)\s]+))|^\s{0,3}\[[^\]\n]+\]:\s*(?:<([^>\n]+)>|(\S+))", re.MULTILINE)
+MD_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+MD_CODE = re.compile(r"```.*?```|`[^`\n]+`", re.DOTALL)
+# An inline link target (one level of parentheses allowed) or a reference definition alone on its line.
+MD_LINK = re.compile(
+    r"\]\(\s*(?:<([^>\n]+)>|([^()\s]*(?:\([^()\s]*\)[^()\s]*)*))[^)\n]*\)"
+    r"|^\s{0,3}\[(?!\^)[^\]\n]+\]:\s*(?:<([^>\n]+)>|(\S+))\s*$", re.MULTILINE)
+MD_ADDRESS = re.compile(r"<[A-Za-z][A-Za-z0-9+.-]*:[^>\s]*>|(?:https?:)?//\S+|&#?\w+;")
 # Markers of data still owed. The upper-case ones are matched as written ("todo" is a Portuguese word).
 # In running text only the unambiguous ones count; "a definir" is ordinary Portuguese unless it is bracketed.
 FILLER_EXACT = ("TODO:", "TBD", "FIXME")
@@ -85,16 +97,29 @@ FILLER_BRACKETED = re.compile(
     re.IGNORECASE)
 
 
-def _exact_values(text: str, projection: bool = False) -> set[str]:
-    """The values a projection must share with the book: colours, CSS variables, dotted numbers.
+def _exact_values(text: str) -> set[str]:
+    """Colours, CSS variables and three-part numbers present in the source of the book and its stylesheets."""
+    return ({m.upper() for m in HEX_COLOUR.findall(text)} | set(CSS_VARIABLE.findall(text))
+            | set(DOTTED_NUMBER.findall(text)))
 
-    In a projection a variable counts only inside a code span or var(): "--" in prose is punctuation."""
-    if projection:
-        code = "\n".join(MD_CODE.findall(text))
-        variables = set(CSS_VARIABLE.findall(code)) | set(CSS_VAR_USE.findall(text))
-    else:
-        variables = set(CSS_VARIABLE.findall(text))
-    return {m.upper() for m in HEX_COLOUR.findall(text)} | variables | set(DOTTED_NUMBER.findall(text))
+
+def _read_projection(text: str) -> tuple[set[str], list[str]]:
+    """What a projection states (the same value classes) and the link targets it carries.
+
+    A link target, a bare address and a comment state nothing; a command in a code span is not a variable.
+    So links are read outside code, and a variable counts only as a whole code span, a declaration or var()."""
+    text = MD_COMMENT.sub(" ", text)
+    code = [c.strip("`").strip() for c in MD_CODE.findall(text)]
+    outside = MD_CODE.sub(" ", text)
+    links = [next((g for g in groups if g), "") for groups in MD_LINK.findall(outside)]
+    stated = MD_ADDRESS.sub(" ", MD_LINK.sub("] ", "\n".join([outside] + code)))
+    variables = set(CSS_VAR_USE.findall(stated))
+    for span in code:
+        variables.update(CSS_VAR_DECLARED.findall(span))
+        if CSS_VAR_ALONE.fullmatch(span):
+            variables.add(span)
+    values = {m.upper() for m in HEX_COLOUR.findall(stated)} | variables | set(DOTTED_NUMBER.findall(stated))
+    return values, [link for link in links if link]
 
 
 def _sentences(blocks: list[tuple[str, str]]) -> list[str]:
@@ -144,7 +169,7 @@ def _filler_markers(text: str) -> list[str]:
 def _contract_colours(contract: Path) -> set[str]:
     found: set[str] = set()
 
-    def walk(node) -> None:
+    def walk(node) -> None:  # a contract is shallow; a pathological nesting surfaces as "not readable"
         if isinstance(node, dict):
             value = node.get("$value")
             if isinstance(value, str) and HEX_COLOUR.fullmatch(value.strip()):
@@ -182,7 +207,11 @@ def _classify(ref: str) -> str:
         return "skip"
     if lower.startswith("javascript:"):
         return "script"
-    if lower.startswith("//") or urlsplit(ref).scheme:
+    try:
+        scheme = urlsplit(ref).scheme
+    except ValueError:  # a template address such as https://[your-domain]/ is not a file in the folder
+        return "external"
+    if lower.startswith("//") or scheme:
         return "external"
     if ref.startswith("/"):
         return "absolute"
@@ -201,7 +230,7 @@ class _BookParser(HTMLParser):
         self.lang = ""
         self.blocks: list[tuple[str, str]] = []  # ("heading" | "text", instruction text of one block)
         self._buffer: list[str] = []
-        self._boundary = ""  # "loose" or "tight": the kind of tag crossed since the last text
+        self._boundary = ""  # since the last text: "loose" (a container was crossed) or "label" (phrasing closed)
         self._in_style = False
         self._skip_depth = 0  # inside figure/blockquote/code/pre/samp/script/style
 
@@ -228,28 +257,26 @@ class _BookParser(HTMLParser):
                     if token:
                         self.refs.append(("srcset", token[0], tag))
 
-    def _flush(self, kind: str = "text") -> None:
+    def flush_text(self, kind: str = "text") -> None:
         text = " ".join("".join(self._buffer).split())
         self._buffer = []
         if text:
             self.blocks.append((kind, text))
 
-    def close(self):
-        super().close()
-        self._flush()
-
-    def _cross(self, tag: str) -> None:
+    def _cross(self, tag: str, closing: bool = False) -> None:
         if tag == "br":
             self._buffer.append(" ")
-        elif self._boundary != "loose":
-            self._boundary = "tight" if tag in TIGHT_TAGS else "loose"
+        elif tag not in TIGHT_TAGS:
+            self._boundary = "loose"
+        elif closing and not self._boundary:
+            self._boundary = "label"
 
     def handle_starttag(self, tag, attrs):
         tag = tag.lower()
         self._tag(tag, attrs)
         self._cross(tag)
         if tag in BLOCK_TAGS:
-            self._flush()
+            self.flush_text()
         if tag == "style":
             self._in_style = True
         if tag in EXAMPLE_TAGS:
@@ -259,13 +286,13 @@ class _BookParser(HTMLParser):
         self._tag(tag.lower(), attrs)
         self._cross(tag.lower())
         if tag.lower() in BLOCK_TAGS:
-            self._flush()
+            self.flush_text()
 
     def handle_endtag(self, tag):
         tag = tag.lower()
-        self._cross(tag)
+        self._cross(tag, closing=True)
         if tag in BLOCK_TAGS:
-            self._flush("heading" if tag in HEADING_TAGS else "text")
+            self.flush_text("heading" if tag in HEADING_TAGS else "text")
         if tag == "style":
             self._in_style = False
         if tag in EXAMPLE_TAGS and self._skip_depth:
@@ -277,10 +304,12 @@ class _BookParser(HTMLParser):
         elif not self._skip_depth and data:
             # Containers laid out as blocks (a numbered label, a stacked span) carry no whitespace between them;
             # without this, "vez.</span><span>No" reads as one word and two sentences read as one. A phrasing
-            # element separates only a run-in label from its sentence ("vez.</strong>No"), never "marca.<b>svg".
-            last = self._buffer[-1][-1:] if self._buffer else ""
-            if last and not last.isspace() and data[0].isalnum() and (
-                    self._boundary == "loose" or (self._boundary and last in ".!?…" and data[0].isupper())):
+            # element separates only a closed run-in label from its sentence ("vez.</strong>No"), never
+            # "marca.<b>svg" or "logo.<b>SVG".
+            last, first = (self._buffer[-1][-1:] if self._buffer else ""), data[0]
+            if last and not last.isspace() and not first.isspace() and (
+                    (self._boundary == "loose" and first not in NO_SPACE_BEFORE and last not in NO_SPACE_AFTER)
+                    or (self._boundary == "label" and last in ".!?…" and first.isupper())):
                 self._buffer.append(" ")
             self._boundary = ""
             self._buffer.append(data)
@@ -297,7 +326,7 @@ def _root_books(root: Path) -> list[Path]:
 def _blocks(book: Path) -> tuple[_BookParser, list[tuple[str, str]]]:
     parser = _BookParser()
     parser.feed(book.read_text(encoding="utf-8", errors="replace"))
-    parser.close()
+    parser.flush_text()
     return parser, parser.blocks
 
 
@@ -368,7 +397,7 @@ def inspect_folder(folder: str | Path, contract: str | Path | None = None) -> di
     lang = ""
     blocks: list[tuple[str, str]] = []
     stated: list[str] = []                     # source of the book and its stylesheets
-    projections: list[tuple[Path, str]] = []   # text files the book links to
+    projections: list[tuple[Path, str, set[str]]] = []   # assistant files the book links to, and what they state
 
     while queue:
         source = queue.pop()
@@ -395,9 +424,10 @@ def inspect_folder(folder: str | Path, contract: str | Path | None = None) -> di
                 kind = "link" if tag == "a" and attr == "href" else "asset"
                 resolve(value, source, kind)
         elif suffix in TEXT_SUFFIXES and source.name.lower().startswith(ASSISTANT_PREFIX):
-            projections.append((source, text))
-            for groups in MD_LINK.findall(text):
-                resolve(next(g for g in groups if g), source, "link")
+            values, links = _read_projection(text)
+            projections.append((source, text, values))
+            for link in links:
+                resolve(link, source, "link")
         elif suffix == ".css":
             stated.append(text)
             print_css = print_css or bool(PRINT_MEDIA.search(text))
@@ -484,29 +514,29 @@ def inspect_folder(folder: str | Path, contract: str | Path | None = None) -> di
         if repeated:
             warnings.append(f"instruction sentences repeated across the book ({len(repeated)}; "
                             f"brand-book.md §2, one home per rule): {repeated[:5]}")
-        filler = _filler_markers(" ".join([instruction] + [text for _, text in projections]))
+        filler = _filler_markers(" ".join([instruction] + [text for _, text, _ in projections]))
         if filler:
-            warnings.append(f"pending or filler markers in the served folder (resolve them or name them in the "
-                            f"report): {filler}")
+            warnings.append(f"pending or filler markers in instruction text or assistant instructions (resolve "
+                            f"them or name them in the report): {filler}")
 
         book_values = _exact_values("\n".join(stated))
         foreign = []
-        for path, text in projections:
-            missing = sorted(_exact_values(text, projection=True) - book_values)
+        for path, _, values in projections:
+            missing = sorted(values - book_values)
             if missing:
                 foreign.append(f"{path.relative_to(root)}: {missing[:10]}")
         if foreign:
             failures.append(f"assistant instructions state values the book does not state (agent-handoff.md; "
                             f"fix the book first): {foreign}")
         elif projections:
-            passed.append("assistant instructions state no colour, variable or version the book lacks")
+            passed.append("assistant instructions state no colour, variable or three-part number the book lacks")
         if not (root / ASSISTANT_FILE).is_file():
             warnings.append(f"no assistant instructions ({ASSISTANT_FILE}) beside the book (agent-handoff.md)")
 
     if contract is not None:
         try:
             unstated = sorted(_contract_colours(Path(contract)) - _exact_values("\n".join(stated)))
-        except (OSError, ValueError) as error:  # ValueError covers invalid JSON and invalid UTF-8
+        except (OSError, ValueError, RecursionError) as error:  # ValueError: invalid JSON or invalid UTF-8
             failures.append(f"contract not readable: {error}")
         else:
             if unstated and books:

@@ -32,7 +32,7 @@ A candidate that does not beat the floor has failed, however polished. Beating t
 
 In decreasing order of strength:
 
-1. **An isolated context** that has not seen the making: a subagent or a fresh session given a folder holding only the artifacts under judgment and the criteria or tasks. It has no conversation history, no access to the rest of the project and no web; where the host can restrict a subagent's tools, restrict them to that folder. The same reader runs a document's transfer test and an assistant file's generation test (`brand-book.md` §7, `agent-handoff.md` §4).
+1. **An isolated context** that has not seen the making: a subagent or a fresh session given a folder holding only the artifacts under judgment and the criteria or tasks. It has no conversation history, no access to the rest of the project and no web; where the host can restrict a subagent's tools, restrict them to that folder. A document's transfer test and an assistant file's generation test each use a reader of this kind, with the folder that test names (`brand-book.md` §7, `agent-handoff.md` §4).
 2. **The brand's audience**, through `audience-test.md`, for perception criteria only.
 3. **The owner**, blind between candidate and floor, for perception and recognition criteria only ("which of these could belong to any company in your sector?", "is this you?"); never for craft, never asked which one they like.
 4. **The maker**, in a cold pass: new message, renders and criteria only, defects named before merits. The maker ranks its own work leniently and prefers what resembles its own output, so a verdict reached this way is reported as the maker's, and the delivery says so.

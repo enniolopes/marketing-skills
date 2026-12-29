@@ -9,14 +9,14 @@
     {
       "name": "branding-studio",
       "source": "./skills/branding-studio",
-      "version": "4.2.0",
+      "version": "4.2.1",
       "strict": false,
       "description": "Autonomous brand-system steward for creating, applying, auditing, and evolving brands from strategy through identity, touchpoints, and brand books."
     },
     {
       "name": "landing-page",
       "source": "./skills/landing-page",
-      "version": "4.2.0",
+      "version": "4.3.0",
       "strict": false,
       "description": "Research, design, build and refine high-end marketing landing pages and homepages."
     }

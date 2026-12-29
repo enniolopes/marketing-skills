@@ -75,7 +75,7 @@ Do not invent ad-hoc destructive commands. Respect repository conventions.
 
 ## Viewport QA
 
-At minimum for material pages, inspect a representative desktop viewport and a representative mobile viewport. Add tablet/intermediate widths when layout transitions are complex or when defects appear between the extremes.
+At minimum for material pages, inspect a representative desktop viewport and a representative mobile viewport, the latter through device emulation (mobile viewport, touch, pixel ratio) when tooling allows. Add tablet/intermediate widths when layout transitions are complex or when defects appear between the extremes.
 
 Do not test mobile only by narrowing until the page technically fits. Look for intended recomposition:
 

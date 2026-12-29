@@ -221,8 +221,6 @@ REFINE when the governing idea remains right and the problem is expression/execu
 
 RE-DIVERGE when the direction is materially falsified, becomes generic in the browser, cannot be supported by real truth/assets, or a demonstrably stronger idea appears.
 
-When the user reacts badly to the page, take it as sufficient evidence that something failed for them; do not ask them to justify or solve it, and do not argue it away. If the page does not reveal what failed, ask only which part or what it made them feel. Diagnose the cause and fix it everywhere that cause reaches, leaving alone what it does not touch. The page's audience may not be the user: if the fix would hurt them, find another fix for the same cause rather than leaving the reaction unanswered.
-
 Do not protect a direction because code already exists. Do not reopen a strong direction merely because novelty is possible.
 
 ## Completion gates

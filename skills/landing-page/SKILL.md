@@ -172,7 +172,7 @@ Use discovery.md and marketing.md to recover the smallest sufficient model of:
 
 Truth-bearing items are KNOWN, safely INFERRED, or UNKNOWN. Creative choices are professional decisions, not epistemic statuses.
 
-Before designing around it, tell the user in a few plain lines what you understood the product does and does not do, marking what was inferred. This is a statement, not an approval step: continue reversible work without waiting, and treat a correction as TRUTH.
+Before designing around it, tell the user in a few plain lines what you understood the product does and does not do, marking what was inferred and what you could not establish; silence in the sources is unknown, not something the product does not do. This is a statement, not an approval step: continue reversible work without waiting, and let a correction replace the inference.
 
 ### Search creatively before expensive commitment
 
@@ -221,7 +221,7 @@ REFINE when the governing idea remains right and the problem is expression/execu
 
 RE-DIVERGE when the direction is materially falsified, becomes generic in the browser, cannot be supported by real truth/assets, or a demonstrably stronger idea appears.
 
-When the user reacts badly to the page, take it as sufficient evidence that something failed for them; do not ask them to justify or solve it, and do not argue it away. Diagnose the cause, check the fix against the page's audience, which may not be the user, and apply it as far as that cause reaches, not as a new rule for the whole page.
+When the user reacts badly to the page, take it as sufficient evidence that something failed for them; do not ask them to justify or solve it, and do not argue it away. If the page does not reveal what failed, ask only which part or what it made them feel. Diagnose the cause and fix it everywhere that cause reaches, leaving alone what it does not touch. The page's audience may not be the user: if the fix would hurt them, find another fix for the same cause rather than leaving the reaction unanswered.
 
 Do not protect a direction because code already exists. Do not reopen a strong direction merely because novelty is possible.
 

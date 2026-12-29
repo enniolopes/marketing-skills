@@ -3,7 +3,7 @@ name: landing-page
 description: Research, design, build, redesign, or refine high-end marketing landing pages and homepages where conversion, creative direction, visual distinction, and production-grade web craft matter.
 license: CC-BY-NC-4.0
 metadata:
-  version: 4.2.0
+  version: 4.3.0
 ---
 
 # Landing Page
@@ -133,7 +133,7 @@ Passing the floor is necessary. It is not proof of exceptional design.
 
 ## Progressive reference routing
 
-Load only the intelligence needed for the current material decision.
+Load only the intelligence needed for the current material decision. After the conversation has been summarized, reread the references still governing the work before continuing; a summary does not preserve their rules.
 
 - **references/control.md** — CREATE, major REFINE, long-running work, material new evidence, or possible pivot. Owns working state, decision inertia, causal diagnosis, REFINE vs RE-DIVERGE.
 - **references/marketing.md** — page job, offer/proposition, narrative, proof, copy/UX writing, CTA, visitor-state structure, or conversion logic is created or materially changed.
@@ -171,6 +171,8 @@ Use discovery.md and marketing.md to recover the smallest sufficient model of:
 - active truth/intent invariants.
 
 Truth-bearing items are KNOWN, safely INFERRED, or UNKNOWN. Creative choices are professional decisions, not epistemic statuses.
+
+Before designing around it, tell the user in a few plain lines what you understood the product does and does not do, marking what was inferred and what you could not establish; silence in the sources is unknown, not something the product does not do. This is a statement, not an approval step: continue reversible work without waiting, and let a correction replace the inference.
 
 ### Search creatively before expensive commitment
 

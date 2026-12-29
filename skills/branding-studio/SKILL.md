@@ -3,7 +3,7 @@ name: branding-studio
 description: "Autonomous brand steward for creating, applying, auditing and evolving brands. Use for branding, naming, identity, logo, positioning, touchpoints, brand books, audits and rebrands. Reply in the user's language."
 license: CC-BY-NC-4.0
 metadata:
-  version: 4.2.0
+  version: 4.2.1
 ---
 
 # Branding Studio
@@ -19,6 +19,8 @@ Run creation and material change through:
 **GROUND → FRAME → DIVERGE → COMMIT DIRECTION → BUILD SYSTEM → TEST IN USE → REFINE OR RE-DIVERGE → PACKAGE**
 
 One invariant governs fanout: **prove before propagation**. Before a consequential decision multiplies into many downstream artifacts, prove the smallest representative instance capable of exposing whether it deserves to multiply. A later package check must not be the first place a master, grammar or document architecture is truly tested.
+
+After the conversation has been summarized, reread this file, `brand-report.md` and the references of the current route and stage before continuing; a summary does not preserve their rules.
 
 Every stage ends in an inspectable output, never in prose alone. When the output cannot be produced with the available capability, the stage ends with a named blocker and a lowered maturity label (`final master → tested prototype → concept → recommendation`), never with a cheaper substitute presented as the real thing.
 
@@ -247,4 +249,4 @@ What earns a master the label `final` is owned by `references/visual-artifact-pr
 
 Two channels. The artifact carries only what its reader needs, in the reader's language. The report to the operator carries the committed recommendation, concise rationale where it improves future judgment, the verification actually performed, and material unresolved truth/authority/reality/craft/capability dependencies. Every declared touchpoint appears in the report with its maturity label, including those the minimum rule kept out of the package, so nothing is one rung below the others without the operator knowing; counts of files, renders or passing checks describe the package, never its quality. For each judged artifact the report says who judged it (`references/judging.md`, §4). Nothing from the second channel enters the first. Do not return internal exploration transcripts.
 
-The report is a file, `brand-report.md`, shaped by `templates/brand-report.template.md`, kept beside the contract and outside any served folder. It holds the current stage and each stage's status (satisfied, provisional, absent), what a return made obsolete and why in one line, the current direction criteria, the pending truths, authorities and dependencies, and the maturity of each touchpoint, and for each judgment or test the version it ran on; it is rewritten whole at the end of every session and read at the start of the next, so a project that spans sessions loses nothing. It is not a ledger: no history, no evidence consumed, no rejected routes. It is deleted only when nothing is pending, no stage is provisional or absent and every touchpoint is final; until then it is the only place those facts live.
+The report is a file, `brand-report.md`, shaped by `templates/brand-report.template.md`, kept beside the contract and outside any served folder. It holds the current stage and each stage's status (satisfied, provisional, absent), what a return made obsolete and why in one line, the current direction criteria, the pending truths, authorities and dependencies, and the maturity of each touchpoint, and for each judgment or test the version it ran on; it is rewritten whole at every stage exit and at the end of every session, and read at the start of the next, so a project that spans sessions loses nothing. It is not a ledger: no history, no evidence consumed, no rejected routes. It is deleted only when nothing is pending, no stage is provisional or absent and every touchpoint is final; until then it is the only place those facts live.

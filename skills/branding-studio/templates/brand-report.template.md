@@ -2,7 +2,7 @@
 
 Contract version: <x.y.z> · Book version: <x.y.z> · Written: <date>
 
-<!-- Operator file, in the operator's language. Rewritten whole at the end of every session and read at the start of the next. It states what is true now: no history, no rejected routes, no evidence already consumed. Omit a section that has nothing in it. -->
+<!-- Operator file, in the operator's language. Rewritten whole at every stage exit and at the end of every session; read at the start of the next or after the conversation has been summarized. It states what is true now: no history, no rejected routes, no evidence already consumed. Omit a section that has nothing in it. -->
 
 ## Stages
 
